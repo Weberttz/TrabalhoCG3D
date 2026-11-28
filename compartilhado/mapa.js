@@ -97,6 +97,31 @@ export const PREDIO_NC2A = {
                             podePegar: true,
                             interativo: true,
                             solido: false
+                        },
+                        {
+                            nome: 'ferramenta01',
+                            modelo: null,
+                            dx: -0.5,
+                            dy: 0.2,
+                            dz: -1.0,
+                            ehBloco: true,
+                            tamanho: 0.1,
+                            cor: [0, 1, 0],
+                            item: true,
+                            podePegar: true,
+                            interativo: true,
+                            solido: false
+                        },
+                        {
+                            nome: 'equipamentoQuebrado01',
+                            modelo: 'computador2.obj',
+                            dx: 2.0,
+                            dy: 0.75,
+                            dz: -3.2,
+                            ehBloco: false,
+                            item: false,
+                            interativo: false,
+                            solido: true
                         }
                     ],
                     interativos: ['mesa'],

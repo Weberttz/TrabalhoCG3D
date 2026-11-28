@@ -179,6 +179,7 @@ export class Jogo {
             }
 
             objeto.ehBloco = Boolean(descricao.ehBloco);
+            objeto.temColisao = Boolean(descricao.solido);
             objeto.cor = descricao.cor ?? [1, 1, 1];
             objeto.tamanho = descricao.tamanho ?? 0.8;
 
@@ -354,6 +355,37 @@ export class Jogo {
             }
         );
 
+        const NOME_FERRAMENTA = 'ferramenta01';
+        const alvoConserto = this.andar.salas['Sala002']?.objetos['equipamentoQuebrado01'];
+        
+        const taskConserto = new TaskProximidade({
+            id: 'task_conserto_sala002',
+            jogadorId: null,
+            nomeItemFerramenta: NOME_FERRAMENTA,
+            x: alvoConserto?.posicao.x ?? 30.2,
+            z: alvoConserto?.posicao.z ?? 6.3,
+            raioInteracao: 2.0,
+            tempoNecessario: 4.0
+        });
+        this.tasks.set(taskConserto.id, taskConserto);
+
+        this.configurarEventosItem('Sala002', NOME_FERRAMENTA, {
+            aoPegar: (item, jogador) => {
+                if (taskConserto.status === 'pendente') {
+                    taskConserto.atribuirPara(jogador);
+                }
+            },
+            aoSoltar: (item, jogador) => {
+                if (
+                    taskConserto.status === 'em_andamento' &&
+                    jogador &&
+                    taskConserto.jogadorId === jogador.id
+                ) {
+                    taskConserto.liberar();
+                }
+            }
+        });
+
         this.inicializado = true;
     }
 
@@ -426,22 +458,6 @@ export class Jogo {
 
         this.jogadores.set(jogador.id, jogador);
 
-        // Uma task para cada jogador.
-        const taskId = `task_energia_${jogador.id}`;
-
-        this.tasks.set(
-            taskId,
-            new TaskProximidade({
-                id: taskId,
-                jogadorId: jogador.id,
-
-                x: cubo === 0 ? 28 : 31,
-                z: 10,
-
-                tempoNecessario: 3
-            })
-        );
-
         console.log(
             `[Jogo] Jogador ${jogador.id} conectado em ` +
             `(${jogador.x}, ${jogador.z})`
@@ -451,11 +467,15 @@ export class Jogo {
     }
 
     removerJogador(id) {
-        this.jogadores.delete(id);
+        this.soltarItemJogador(id);
+        this.jogadores.delete(id);  
 
         for (const [taskId, task] of this.tasks.entries()) {
             if (task.jogadorId === id) {
-                if (task.id === 'task_lixo_sala002') {
+                if (
+                    task.id === 'task_lixo_sala002' ||
+                    task.id === 'task_conserto_sala002'
+                ) {
                     task.liberar();
                 } else {
                     this.tasks.delete(taskId);
@@ -858,6 +878,25 @@ export class Jogo {
                 CONFIGURACAO.tamanhoCubo
             ) {
                 return false;
+            }
+        }
+
+        const andarAtual = this.predio.andares[jogador.andar];
+        if (andarAtual) {
+            for (const sala of Object.values(andarAtual.salas)) {
+                for (const objeto of Object.values(sala.objetos)) {
+                    if (!objeto.temColisao || !objeto.ehBloco) continue;
+
+                    const metade = (objeto.tamanho ?? 0.8) / 2;
+                    const raio = CONFIGURACAO.tamanhoCubo / 2;
+
+                    if (
+                        Math.abs(x - objeto.posicao.x) < metade + raio &&
+                        Math.abs(z - objeto.posicao.z) < metade + raio
+                    ) {
+                        return false;
+                    }
+                }
             }
         }
 

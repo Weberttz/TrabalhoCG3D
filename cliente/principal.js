@@ -51,6 +51,7 @@ async function carregarModelos() {
 function obterNomeMissao(task) {
   const nomes = {
     task_lixo_sala002: "Recolher o lixo da Sala 002",
+    task_conserto_sala002: "Consertar o equipamento da Sala 002",
     task_energia_1: "Restaurar a energia",
   };
 
@@ -250,6 +251,21 @@ async function iniciarJogo() {
       // Atualiza a lista de missões do HUD.
       hud.atualizarMissoes(minhasMissoes);
 
+      const taskEmProgresso = (estado?.tasks ?? []).find(
+        task =>
+          String(task.jogadorId) === String(meuId) &&
+          task.status === 'em_andamento' &&
+          task.estaCarregando === true
+      );
+
+      hud.atualizarProgressoTask(
+        taskEmProgresso
+          ? {
+              titulo: 'Consertando equipamento...',
+              progresso: taskEmProgresso.progresso
+            }
+          : null
+      );
       // Interação com os objetos
       // Interação com os objetos
       const direcaoOlhar = {
