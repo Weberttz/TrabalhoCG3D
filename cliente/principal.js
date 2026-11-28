@@ -110,14 +110,14 @@ async function iniciarJogo() {
   const canvas = document.getElementById("jogo");
 
   const renderizador = criarRenderizador(canvas, modelos, personagemGLB);
-  configurarAtualizacaoEstado(efeitosSonoros.atualizar);
-
-  // Inicializa os controles apenas uma vez.
-  const radio = criarRadio(
-    '/audios/Reflections.mp3',
-    '/audios/DoIWannaKnow.mp3',
-    '/audios/DarkRed.mp3',
-  );
+  const objetosInterativos = obterObjetosMapa()
+    .filter(objeto => objeto.interativo && !objeto.item);
+  const radio = criarRadio(objetosInterativos.find(objeto => objeto.nome === 'radio01'));
+  configurarAtualizacaoEstado((estado, meuId) => {
+    efeitosSonoros.atualizar(estado, meuId);
+    const ouvinte = estado.jogadores.find(jogador => jogador.id === meuId);
+    radio.sincronizar(estado.radio, ouvinte);
+  });
 
   let objetoInterativoAtual = null;
 
@@ -170,9 +170,6 @@ async function iniciarJogo() {
     enviarTrocaRadio();
   });
 
-  const objetosInterativos = obterObjetosMapa()
-    .filter(objeto => objeto.interativo && !objeto.item);
-
   // Envio de teclas para o servidor
   setInterval(() => {
     const { anguloHorizontal } = obterOrientacao();
@@ -187,9 +184,6 @@ async function iniciarJogo() {
   function desenharQuadro(tempoAtual) {
     try {
       const { meuId, estado } = obterSessao();
-
-      // Atualiza a reprodução local conforme o estado global.
-      radio.sincronizar(estado?.radio);
 
       const jogadores = estado?.jogadores ?? [];
 

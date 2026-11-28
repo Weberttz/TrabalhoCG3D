@@ -8,10 +8,17 @@
  * - Qual música está tocando
  * - Quando a música começou
  *
- * O cliente apenas reproduz o estado recebido.
+ * Cada cliente ajusta a reprodução pela distância até o rádio.
  */
 
-export function criarRadio() {
+const DISTANCIA_PROXIMA = 2;
+const ALCANCE = 24;
+const VOLUME_PROXIMO = 0.45;
+const FREQUENCIA_PROXIMA = 16000;
+const FREQUENCIA_DISTANTE = 2000;
+const TEMPO_SUAVIZACAO = 0.12;
+
+export function criarRadio(origem) {
     let audioCtx = null;
     let filtro = null;
     let volume = null;
@@ -20,6 +27,7 @@ export function criarRadio() {
     let estadoAtual = null;
     let geracao = 0;
     let carregandoGeracao = null;
+    let proximidade = 0;
 
     // Uma música é carregada apenas uma vez por cliente.
     const cacheMusicas = new Map();
@@ -41,13 +49,43 @@ export function criarRadio() {
 
         filtro = audioCtx.createBiquadFilter();
         filtro.type = 'lowpass';
-        filtro.frequency.value = 800;
+        filtro.frequency.value = FREQUENCIA_DISTANTE;
+        filtro.Q.value = 0;
 
         volume = audioCtx.createGain();
-        volume.gain.value = 0.45;
+        volume.gain.value = 0;
 
         filtro.connect(volume);
         volume.connect(audioCtx.destination);
+        aplicarAcustica();
+    }
+
+    function aplicarAcustica() {
+        const agora = audioCtx.currentTime;
+        const frequenciaProxima = Math.min(FREQUENCIA_PROXIMA, audioCtx.sampleRate * 0.45);
+        const frequencia = FREQUENCIA_DISTANTE *
+            (frequenciaProxima / FREQUENCIA_DISTANTE) ** proximidade;
+
+        filtro.frequency.setTargetAtTime(frequencia, agora, TEMPO_SUAVIZACAO);
+        volume.gain.setTargetAtTime(VOLUME_PROXIMO * proximidade ** 3, agora, TEMPO_SUAVIZACAO);
+    }
+
+    function atualizarOuvinte(ouvinte) {
+        // Dá mais peso à distância vertical para simular a separação entre pavimentos.
+        const distancia = origem && ouvinte
+            ? Math.hypot(
+                ouvinte.x - origem.x,
+                ((ouvinte.y ?? 0) + 1.25 - origem.y) * 2,
+                ouvinte.z - origem.z
+            )
+            : Infinity;
+        const novaProximidade = Math.max(0, Math.min(1,
+            (ALCANCE - distancia) / (ALCANCE - DISTANCIA_PROXIMA)
+        ));
+
+        if (novaProximidade === proximidade) return;
+        proximidade = novaProximidade;
+        if (audioCtx) aplicarAcustica();
     }
 
     // Deve ser chamada dentro de uma interação do usuário.
@@ -198,8 +236,10 @@ export function criarRadio() {
         }
     }
 
-    // Chamado a cada atualização do jogo.
-    function sincronizar(novoEstado) {
+    // A faixa continua sincronizada enquanto o ouvinte se aproxima ou se afasta.
+    function sincronizar(novoEstado, ouvinte) {
+        atualizarOuvinte(ouvinte);
+
         // Servidor desconectado ou estado indisponível.
         if (
             !novoEstado ||
