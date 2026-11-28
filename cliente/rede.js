@@ -6,6 +6,7 @@ let meuId = null;
 let estado = { tipo: 'estado', passo: 0, jogadores: [] };
 let situacao = 'Conectando...';
 let sequencia = 0;
+let aoAtualizarEstado = null;
 
 // Se o listener escutar a string, ele muda a situação, que muda no html
 conexao.addEventListener('open', () => { situacao = 'Conectado'; });
@@ -15,6 +16,7 @@ conexao.addEventListener('close', evento => {
     ? 'Sala cheia (máximo de 2)' : 'Desconectado';
   meuId = null;
   estado = { tipo: 'estado', passo: 0, jogadores: [] };
+  aoAtualizarEstado?.(estado, meuId);
 });
 
 conexao.addEventListener('error', () => {
@@ -22,14 +24,25 @@ conexao.addEventListener('error', () => {
 });
 
 conexao.addEventListener('message', evento => {
+  let mensagem;
   try {
-    const mensagem = JSON.parse(evento.data);
-    if (mensagem.tipo === 'boas-vindas') meuId = mensagem.id;
-    if (mensagem.tipo === 'estado') estado = mensagem;
+    mensagem = JSON.parse(evento.data);
   } catch {
     situacao = 'Mensagem inválida do servidor';
+    return;
+  }
+
+  if (mensagem?.tipo === 'boas-vindas') meuId = mensagem.id;
+  if (mensagem?.tipo === 'estado') {
+    estado = mensagem;
+    aoAtualizarEstado?.(estado, meuId);
   }
 });
+
+export function configurarAtualizacaoEstado(callback) {
+  aoAtualizarEstado = callback;
+  aoAtualizarEstado(estado, meuId);
+}
 
 export function enviarTeclas(teclas, anguloHorizontal) {
   if (conexao.readyState !== WebSocket.OPEN || meuId === null) return;

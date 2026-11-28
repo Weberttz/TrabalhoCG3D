@@ -1,12 +1,21 @@
 import { obterObjetosMapa, obterObjetoInterativoProximo } from "./mapa.js";
 import { lerTeclas, configurarInteracao, configurarDrop } from "./teclado.js";
-import { enviarTeclas, enviarInteracao, obterSessao, enviarTrocaRadio, enviarDrop, enviarInteracaoPorta } from "./rede.js";
+import {
+  configurarAtualizacaoEstado,
+  enviarTeclas,
+  enviarInteracao,
+  obterSessao,
+  enviarTrocaRadio,
+  enviarDrop,
+  enviarInteracaoPorta,
+} from "./rede.js";
 import { criarRenderizador } from './renderizador.js';
 import { iniciarMouse, obterOrientacao } from './mouse.js';
 import { leitorOBJ } from './leitorOBJ.js';
 import { carregarGLB } from './leitorGLB.js';
 import { criarHUD } from './hud.js';
 import { criarAnimadorGLB } from './animador.js';
+import { criarEfeitosSonoros } from "./efeitosSonoros.js";
 import { criarRadio } from './radio.js';
 import { leitorMTL } from "./leitorMTL.js";
 
@@ -87,6 +96,9 @@ async function iniciarJogo() {
   let idsMissoesAnteriores = new Set();
 
   const hud = criarHUD();
+  const efeitosSonoros = criarEfeitosSonoros();
+  window.addEventListener('keydown', efeitosSonoros.habilitarAudio);
+  window.addEventListener('pointerdown', efeitosSonoros.habilitarAudio);
 
   // Carrega modelos estáticos.
   const modelos = await carregarModelos();
@@ -107,6 +119,7 @@ async function iniciarJogo() {
   const canvas = document.getElementById("jogo");
 
   const renderizador = criarRenderizador(canvas, modelos, personagemGLB);
+  configurarAtualizacaoEstado(efeitosSonoros.atualizar);
 
   // Inicializa os controles apenas uma vez.
   const radio = criarRadio(
