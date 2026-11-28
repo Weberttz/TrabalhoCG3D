@@ -19,7 +19,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd parede_azulejo_branco.jpg
+map_Kd -s 1 1 ../texturas/parede_azulejo_branco.jpg
 
 newmtl Materiais.003
 Ns 250.000000
@@ -29,7 +29,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd telha_nc2a.webp
+map_Kd -s 1 1 ../texturas/telha_nc2a.webp
 
 newmtl Materiais.006
 Ns 250.000000
@@ -59,7 +59,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd placa_nc2a.jpeg
+map_Kd ../texturas/placa_nc2a.jpeg
 
 newmtl Recepcao
 Ns 250.000000
@@ -69,7 +69,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd entrada_nc2a.jpg
+map_Kd ../texturas/entrada_nc2a.jpg
 
 newmtl cinzaChao
 Ns 250.000000
@@ -109,9 +109,9 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd parede_google.jpg
+map_Kd ../texturas/parede_google.jpg
 
-newmtl portaBranca
+newmtl PortaBranca
 Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
@@ -119,7 +119,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd porta_branca.jpg
+map_Kd ../texturas/porta_branca.jpg
 
 newmtl vidro
 Ns 902.500000
@@ -130,3 +130,9 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.450000
 d 1.000000
 illum 2
+
+newmtl Forro
+Ka 0.84 0.84 0.82
+Kd 0.88 0.88 0.86
+Ks 0.04 0.04 0.04
+Ns 24

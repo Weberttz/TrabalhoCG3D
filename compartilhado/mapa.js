@@ -2,8 +2,7 @@ import { gerarIluminacaoNC2A } from './iluminacaoNC2A.js';
 import { gerarMobiliarioSala } from './mobiliarioNC2A.js';
 import { MOBILIARIO_TERREO_NC2A } from './mobiliarioTerreoNC2A.js';
 
-// A face superior da laje fica um centímetro acima do topo das paredes do térreo.
-const PISO_SUPERIOR = 4.01;
+const PISO_SUPERIOR = 4;
 
 // Os limites X vêm das paredes laterais. No espaço local da sala,
 // o eixo +Z sempre aponta do fundo para a porta.
@@ -54,21 +53,20 @@ export const PREDIO_NC2A = {
                 terreo('Recepcao', 'recepcao', -1, 7, 1),
                 terreo('CAIS', 'laboratorio', 20, 45, -1),
                 terreo('Sala002', 'aula', 24, 31, 1),
-                // O OBJ repete o prefixo Sala002 no térreo. Os sufixos
-                // abaixo identificam cada sala pela porta correspondente.
+                // As portas do térreo ainda usam os identificadores do OBJ anterior.
                 terreo('Sala002.001', 'aula', 31, 38, 1),
                 terreo('Sala002.002', 'aula', 38, 45, 1),
                 terreo('Sala015', 'aula', -45, -34, 1),
                 terreo('Sala002.004', 'aula', -34, -27, 1),
-                terreo('Sala002.013', 'aula', -27, -10, 1),
+                terreo('Ldi', 'laboratorio', -27, -10, 1),
                 terreo('Sala002.010', 'aula', 7, 24, 1),
                 terreo('Sala002.016', 'laboratorio', -45, -38, -1),
-                terreo('Sala002.007', 'laboratorio', -38, -31, -1),
-                terreo('Sala002.008', 'laboratorio', -31, -24, -1),
-                terreo('Sala002.009', 'laboratorio', -24, -9, -1),
-                terreo('Sala002.011', 'laboratorio', -9, -2, -1),
-                terreo('Sala002.012', 'laboratorio', -2, 5, -1),
-                terreo('Sala002.014', 'laboratorio', 5, 20, -1)
+                terreo('GesadEstagio', 'laboratorio', -38, -31, -1),
+                terreo('Inetsys', 'laboratorio', -31, -24, -1),
+                terreo('Laura', 'laboratorio', -24, -9, -1),
+                terreo('BanheiroFeminino', 'banheiro', -9, -2, -1),
+                terreo('BanheiroMasculino', 'banheiro', -2, 5, -1),
+                terreo('Google', 'laboratorio', 5, 20, -1)
             ]
         },
         {

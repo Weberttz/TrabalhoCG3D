@@ -81,7 +81,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
             assert.ok(moveis.length > 0, sala.nome);
 
             const piso = sala.ancora.y;
-            const teto = piso === 0 ? 3.88 : 8;
+            const teto = piso === 0 ? 4 : 8;
             for (const [i, { nome, limites }] of moveis.entries()) {
                 assert.ok(limites.minY >= piso - EPSILON && limites.maxY <= teto + EPSILON, nome);
                 for (const eixo of ['X', 'Z']) {
@@ -129,8 +129,8 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
 
 test('o térreo respeita as salas vazias e os assentos e equipamentos da planta', () => {
     const objetos = obterObjetosMapa().filter(objeto => objeto.andar === 'Andar00' && !objeto.luz);
-    const vazias = ['Sala015', 'Sala002.004', 'Sala002.008', 'Sala002.011',
-        'Sala002.012', 'Sala002.013', 'Sala002.016'];
+    const vazias = ['Sala015', 'Sala002.004', 'Inetsys', 'BanheiroFeminino',
+        'BanheiroMasculino', 'Ldi', 'Sala002.016'];
     for (const sala of vazias) {
         assert.ok(objetos.every(objeto => objeto.sala !== sala), sala);
     }
@@ -143,14 +143,14 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
         assert.equal(contar(sala, 'cadeira-aula-jogo.obj'), 7);
         assert.equal(contar(sala, 'lousa-terreo.obj'), 1);
     }
-    assert.equal(contar('Sala002.007', 'notebook.obj'), 6);
-    assert.equal(contar('Sala002.009', 'notebook.obj'), 12);
-    assert.equal(contar('Sala002.007', 'office-chair-jogo.obj'), 14);
-    assert.equal(contar('Sala002.009', 'office-chair-jogo.obj'), 12);
-    assert.equal(contar('Sala002.014', 'mesa-google.obj'), 2);
-    assert.equal(contar('Sala002.014', 'pufe.obj'), 8);
+    assert.equal(contar('GesadEstagio', 'notebook.obj'), 6);
+    assert.equal(contar('Laura', 'notebook.obj'), 12);
+    assert.equal(contar('GesadEstagio', 'office-chair-jogo.obj'), 14);
+    assert.equal(contar('Laura', 'office-chair-jogo.obj'), 12);
+    assert.equal(contar('Google', 'mesa-google.obj'), 2);
+    assert.equal(contar('Google', 'pufe.obj'), 8);
 
-    const cadeiras = objetos.filter(objeto => objeto.sala === 'Sala002.014' && objeto.modelo === 'cadeira.obj');
+    const cadeiras = objetos.filter(objeto => objeto.sala === 'Google' && objeto.modelo === 'cadeira.obj');
     assert.equal(cadeiras.length, 16);
     const cores = new Map();
     for (const cadeira of cadeiras) {
@@ -203,7 +203,7 @@ test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fo
     assert.equal(new Set(luminarias.map(luminaria => luminaria.nome)).size, luminarias.length);
     for (const luminaria of luminarias) {
         const { nome, modelo, andar, sala, y, luz } = luminaria;
-        const teto = andar === 'Andar00' ? 3.88 : 8;
+        const teto = andar === 'Andar00' ? 4 : 8;
         const caixas = limites.get(modelo);
         assert.ok(Math.abs(y + Math.max(...caixas.map(caixa => caixa.maximoY)) - teto) < EPSILON, nome);
         assert.ok(y + Math.min(...caixas.map(caixa => caixa.minimoY)) > teto - 0.90, nome);
@@ -212,7 +212,7 @@ test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fo
 
         if (sala === 'Corredor') {
             assert.equal(modelo, 'plafon-corredor.obj');
-        } else if (andar === 'Andar00' && sala === 'Sala002.014') {
+        } else if (andar === 'Andar00' && sala === 'Google') {
             assert.equal(modelo, 'ceiling-lamp.obj');
             assert.ok(luz.cor[0] > luz.cor[1] && luz.cor[1] > luz.cor[2]);
         } else {
@@ -277,14 +277,24 @@ test('o pavimento superior usa cadeiras com apoio, pés no piso e textura UV', a
 test('cada folha do NC2A tem UVs e usa a textura da porta branca', async () => {
     const modelo = await lerModeloComMateriais('nc2a.obj');
     const portas = new Set(jogo.portas.keys());
+    assert.equal(portas.size, 49);
 
     const material = modelo.materiais.PortaBranca;
     assert.equal(material.diffuseMap, '../texturas/porta_branca.jpg');
     await readFile(new URL(material.diffuseMap, modelo.biblioteca));
 
-    const azulejo = modelo.materiais.AzulejoInterno;
+    const azulejo = modelo.materiais.CorExterna;
     assert.equal(azulejo.diffuseMap, '../texturas/parede_azulejo_branco.jpg');
-    await readFile(new URL(azulejo.diffuseMap, modelo.biblioteca));
+    assert.deepEqual(azulejo.uvTransform.escala, [1, 1]);
+    const telhado = modelo.malhas.find(malha => malha.nomeObjeto === 'Predio__TelhadoSemCol');
+    assert.equal(modelo.materiais[telhado.material].diffuseMap, '../texturas/telha_nc2a.webp');
+    assert.deepEqual(modelo.materiais[telhado.material].uvTransform.escala, [1, 1]);
+    const materiaisUsados = new Set(modelo.malhas.map(malha => malha.material));
+    for (const nome of materiaisUsados) {
+        const material = modelo.materiais[nome];
+        assert.ok(material, nome);
+        if (material.diffuseMap) await readFile(new URL(material.diffuseMap, modelo.biblioteca));
+    }
 
     const folhas = new Set();
     for (const malha of modelo.malhas) {
@@ -310,6 +320,8 @@ test('cada folha do NC2A tem UVs e usa a textura da porta branca', async () => {
         }
     }
     assert.deepEqual(folhas, portas);
+    assert.deepEqual(jogo.andar.salas.Google.portas, ['Andar00__Sala002__Int__Porta.014']);
+    assert.deepEqual(jogo.andar.salas.CAIS.portas, ['Andar00__Sala002__Int__Porta.003']);
 });
 
 test('o centro de cada folha continua transitável com a porta aberta', () => {
@@ -322,7 +334,7 @@ test('o centro de cada folha continua transitável com a porta aberta', () => {
         const jogador = {
             id: -1,
             x: porta.x,
-            y: porta.nome.startsWith('Andar01') ? 4.01 : 0,
+            y: porta.nome.startsWith('Andar01') ? 4 : 0,
             z: porta.z
         };
         jogador[eixo] -= lado * 1.25;
@@ -400,7 +412,7 @@ test('a interação no centro abre as portas duplas e conecta os setores do tér
         assert.ok(jogo.alternarPorta(jogador.id, 'Andar00__Sala002__Int__Porta.013'));
         caminhar(-23.5, 6.25);
         jogo.atualizar(0);
-        assert.equal(jogador.sala, 'Sala002.013');
+        assert.equal(jogador.sala, 'Ldi');
     } finally {
         jogo.removerJogador(jogador.id);
         jogo.removerJogador(outro.id);
@@ -416,7 +428,7 @@ test('a colisão acompanha a mesa girada e a escala da lousa', () => {
     assert.equal(jogo.podeOcupar(terreo, 26.92, 8.48), false);
     assert.equal(jogo.podeOcupar(terreo, 27.68, 8.48), true);
 
-    const superior = { id: -1, y: 4.01 };
+    const superior = { id: -1, y: 4 };
     const quadro = obterObjetosMapa().find(objeto =>
         objeto.sala === 'Sala104' && objeto.modelo === 'lousa.obj'
     );
