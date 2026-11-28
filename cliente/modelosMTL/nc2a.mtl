@@ -19,19 +19,9 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/parede_azulejo_branco.jpg
+map_Kd texturas/parede_azulejo_branco.jpg
 
-newmtl Materiais
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.651406 0.651406 0.651406
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl PortaBranca
+newmtl Materiais.003
 Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
@@ -39,27 +29,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/porta_branca.jpg
-
-newmtl Materiais.004
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.132868 0.132868 0.132868
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl Materiais.005
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.242281 0.242281 0.242281
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
+map_Kd texturas/telha_nc2a.webp
 
 newmtl Materiais.006
 Ns 250.000000
@@ -71,7 +41,7 @@ Ni 1.500000
 d 1.000000
 illum 2
 
-newmtl Materiais.007
+newmtl Materiais.008
 Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Kd 0.800000 0.800000 0.800000
@@ -89,7 +59,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/placa_nc2a.jpeg
+map_Kd texturas/placa_nc2a.jpeg
 
 newmtl Recepcao
 Ns 250.000000
@@ -99,7 +69,37 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/entrada_nc2a.jpg
+map_Kd texturas/entrada_nc2a.jpg
+
+newmtl cinzaChao
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.242281 0.242281 0.242281
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+
+newmtl cinzaColuna
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.132868 0.132868 0.132868
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+
+newmtl paredeCinza
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.651406 0.651406 0.651406
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
 
 newmtl paredeGoogle
 Ns 250.000000
@@ -109,17 +109,24 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/parede_azulejo_branco.jpg
+map_Kd texturas/parede_google.jpg
 
-newmtl AzulejoInterno
-Ka 0.85 0.85 0.85
-Kd 0.92 0.94 0.94
-Ks 0.12 0.12 0.12
-Ns 32
-map_Kd -s 1 1 1 ../texturas/parede_azulejo_branco.jpg
+newmtl portaBranca
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd texturas/porta_branca.jpg
 
-newmtl Forro
-Ka 0.84 0.84 0.82
-Kd 0.88 0.88 0.86
-Ks 0.04 0.04 0.04
-Ns 24
+newmtl vidro
+Ns 902.500000
+Ka 1.000000 1.000000 1.000000
+Kd 0.463573 0.706756 0.800071
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
