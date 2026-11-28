@@ -13,6 +13,7 @@ const caminhosTexturas = {
 
 const ESCALA_V_RADIO = 15.9874773;
 const COR_CEU = [0.109, 0.169, 0.232];
+const MATERIAIS_EXTERIORES_NC2A = new Set(['CorBege', 'AzulejoBege', 'cinzaColuna']);
 
 const UV_RADIO = {
   escala: [15.4639206, ESCALA_V_RADIO],
@@ -73,6 +74,7 @@ uniform vec3 uCorEspecular;
 uniform vec3 uCorEmissiva;
 
 uniform float uBrilho;
+uniform float uOpacidade;
 
 uniform vec3 uPosicaoCamera;
 
@@ -96,6 +98,8 @@ void main() {
     }
 
     vec3 normal = normalize(vNormal);
+    vec3 paraCamera = normalize(uPosicaoCamera - vPosicaoMundo);
+    if (uOpacidade < 1.0 && !gl_FrontFacing) normal = -normal;
     vec3 resultado;
     if (uExterior) {
         vec3 luzExterna = normalize(vec3(-0.44, 0.83, 0.34));
@@ -103,7 +107,7 @@ void main() {
         resultado = corDifusa * (0.52 + 0.48 * incidencia);
     } else {
         resultado = aplicarLuzes(vPosicaoMundo, normal, corDifusa,
-            corAmbiente, corEspecular, uBrilho, normalize(uPosicaoCamera - vPosicaoMundo));
+            corAmbiente, corEspecular, uBrilho, paraCamera);
     }
 
     // Cor emissiva
@@ -120,7 +124,13 @@ void main() {
         float neblina = smoothstep(44.0, 128.0, distance(vPosicaoMundo, uPosicaoCamera));
         cor = mix(cor, vec3(${COR_CEU.join(', ')}), neblina);
     }
-    corFinal = vec4(cor, 1.0);
+    float opacidade = uOpacidade;
+    if (opacidade < 1.0) {
+        float reflexoRasante = pow(1.0 - clamp(dot(normal, paraCamera), 0.0, 1.0), 4.0);
+        cor = mix(cor, uCor, 0.34 + 0.35 * reflexoRasante);
+        opacidade = mix(opacidade, 1.0, 0.40 * reflexoRasante);
+    }
+    corFinal = vec4(cor, opacidade);
 }
 `;
 
@@ -342,6 +352,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
   const uniformeCorEspecular = gl.getUniformLocation(programa, "uCorEspecular");
   const uniformeCorEmissiva = gl.getUniformLocation(programa, "uCorEmissiva");
   const uniformeBrilho = gl.getUniformLocation(programa, "uBrilho");
+  const uniformeOpacidade = gl.getUniformLocation(programa, "uOpacidade");
   const uniformeMapaEspecular = gl.getUniformLocation(programa, "uMapaEspecular");
   const uniformeUsarMapaEspecular = gl.getUniformLocation(programa, "uUsarMapaEspecular");
   const uniformeEscalaUV = gl.getUniformLocation(programa, "uEscalaUV");
@@ -354,11 +365,16 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
   const malhasOBJ = {};
 
   for (const [nome, modelo] of Object.entries(modelos)) {
-    malhasOBJ[nome] = modelo.malhas.map((malha) => ({
-      nomeObjeto: malha.nomeObjeto,
-      malha: new Mesh(gl, malha.posicoes, malha.texturas, malha.normais),
-      material: modelo.materiais?.[malha.material] || null,
-    }));
+    malhasOBJ[nome] = modelo.malhas.map(malha => {
+      const material = modelo.materiais?.[malha.material] ?? null;
+      return {
+        nomeObjeto: malha.nomeObjeto,
+        malha: new Mesh(gl, malha.posicoes, malha.texturas, malha.normais),
+        material,
+        exterior: nome === 'nc2a.obj' && MATERIAIS_EXTERIORES_NC2A.has(malha.material),
+        centroTransparente: material?.opacity < 1 ? esferaModelo(malha.posicoes).centro : null
+      };
+    });
   }
 
   // carrega as texturas associadas manualmente aos .objs
@@ -413,6 +429,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
     material = null,
     transformacaoUV = null,
     corAmbiente = material?.ambient ?? cor,
+    exterior = false,
   ) {
     gl.uniform2fv(
       uniformeEscalaUV,
@@ -432,6 +449,8 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
     gl.uniform3fv(uniformeCorEspecular, material?.specular ?? [1, 1, 1]);
     gl.uniform3fv(uniformeCorEmissiva, material?.emissive ?? [0, 0, 0]);
     gl.uniform1f(uniformeBrilho, material?.shininess ?? 400);
+    gl.uniform1f(uniformeOpacidade, material?.opacity ?? 1);
+    gl.uniform1i(uniformeExterior, exterior);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, textura ?? null);
@@ -602,6 +621,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
       const portasPorNome = new Map(
         portas.map(porta => [porta.nome, porta])
       );
+      const matrizesPortas = new Map();
 
       if (canvas.width !== largura || canvas.height !== altura) {
         canvas.width = Math.max(1, largura);
@@ -647,6 +667,22 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
       const camera = multiplicar(projecao, olharPara(olho, alvo));
 
       const planos = planosCamera(camera);
+      const transparentes = [];
+
+      function desenharParte(parte, mvp, modelo, cor, textura, uv, ambiente, exterior = parte.exterior) {
+        if (!parte.centroTransparente) {
+          desenharMalha(parte.malha, mvp, modelo, cor, textura, parte.material, uv, ambiente, exterior);
+          return;
+        }
+
+        const [x, y, z] = parte.centroTransparente;
+        // Na projeção em perspectiva, W corresponde à profundidade da câmera.
+        const profundidade = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+        transparentes.push({
+          profundidade,
+          parametros: [parte.malha, mvp, modelo, cor, textura, parte.material, uv, ambiente, exterior]
+        });
+      }
 
       for (const objeto of objetos) {
         // Evita enviar malhas de mobília fora do campo de visão à GPU.
@@ -660,7 +696,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         const partes = malhasOBJ[objeto.modelo];
         const matrizModelo = objeto.matrizModelo;
         const matrizFinal = multiplicar(camera, matrizModelo);
-        gl.uniform1i(uniformeExterior, objeto.sala === SALA_EXTERIOR_NC2A);
+        const exterior = objeto.sala === SALA_EXTERIOR_NC2A;
 
         const textura = texturasOBJ[objeto.modelo] ?? null;
 
@@ -673,14 +709,12 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
           const corEstofado = material?.nome.startsWith('tecido_') ? objeto.corEstofado : null;
           const corMaterial = corEstofado ?? material?.diffuse ?? cor;
 
-          let matrizModeloParte = matrizModelo;
-
           // Portas são partes individuais do nc2a.obj.
           const porta = objeto.modelo === 'nc2a.obj'
             ? portasPorNome.get(parte.nomeObjeto)
             : null;
 
-          if (porta) {
+          if (porta && !matrizesPortas.has(porta.nome)) {
             const anguloAtual =
               angulosPortas.get(porta.nome) ?? 0;
 
@@ -707,15 +741,11 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
               )
             );
 
-            matrizModeloParte = multiplicar(
-              matrizModelo,
-              matrizPorta
-            );
+            const modelo = multiplicar(matrizModelo, matrizPorta);
+            matrizesPortas.set(porta.nome, { modelo, mvp: multiplicar(camera, modelo) });
           }
 
-          const matrizFinalParte = porta
-            ? multiplicar(camera, matrizModeloParte)
-            : matrizFinal;
+          const matrizes = porta ? matrizesPortas.get(porta.nome) : null;
 
           const transformacaoUV =
             material?.uvTransform ??
@@ -726,20 +756,19 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
                 : null
             );
 
-          desenharMalha(
-            parte.malha,
-            matrizFinalParte,
-            matrizModeloParte,
+          desenharParte(
+            parte,
+            matrizes?.mvp ?? matrizFinal,
+            matrizes?.modelo ?? matrizModelo,
             corMaterial,
             texturaMaterial,
-            material,
             transformacaoUV,
-            corEstofado ?? material?.ambient ?? corMaterial
+            corEstofado ?? material?.ambient ?? corMaterial,
+            exterior || parte.exterior
           );
         }
       }
 
-      gl.uniform1i(uniformeExterior, false);
       for (const jogador of jogadores) {
         // Não desenha nosso próprio corpo na câmera FPS.
         if (jogador.id === meuId) continue;
@@ -815,16 +844,26 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
 
           for (const parte of malhasOBJ[item.modelo]) {
             const material = parte.material;
-            desenharMalha(
-              parte.malha,
+            desenharParte(
+              parte,
               matrizFinal,
               matrizModelo,
               material?.diffuse || (textura ? [1, 1, 1] : (item.cor ?? [0.7, 0.7, 0.7])),
-              material?.diffuseMap || textura,
-              material
+              material?.diffuseMap || textura
             );
           }
         }
+      }
+
+      // O vidro deixa aparecer a cena opaca e as folhas mais distantes.
+      if (transparentes.length > 0) {
+        transparentes.sort((a, b) => b.profundidade - a.profundidade);
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        for (const { parametros } of transparentes) desenharMalha(...parametros);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
       }
     },
   };

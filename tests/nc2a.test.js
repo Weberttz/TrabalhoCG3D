@@ -385,10 +385,37 @@ test('o pavimento superior usa cadeiras com apoio, pés no piso e textura UV', a
     }
 });
 
-test('cada folha do NC2A tem UVs e usa a textura da porta branca', async () => {
+test('o NC2A tem acabamento externo bege e paredes internas brancas', async () => {
+    const modelo = await lerModeloComMateriais('nc2a.obj');
+    const fachada = modelo.malhas.filter(malha => malha.nomeObjeto === 'Andar00__Sala002__Est__ParedeFundo');
+    assert.deepEqual(new Set(fachada.map(malha => malha.material)), new Set(['CorBege', 'ParedeBranca']));
+    for (const malha of fachada) {
+        for (let i = 2; i < malha.normais.length; i += 3) {
+            assert.equal(malha.material === 'CorBege', malha.normais[i] > 0.9);
+        }
+    }
+
+    const { CorBege: bege, ParedeBranca: branco, cinzaColuna: coluna } = modelo.materiais;
+    assert.ok(bege.diffuse[0] > bege.diffuse[1] && bege.diffuse[1] > bege.diffuse[2]);
+    assert.ok(branco.diffuse.every(cor => cor >= 0.95));
+    assert.ok(coluna.diffuse.every((cor, i) => cor < bege.diffuse[i]));
+    assert.ok(modelo.malhas.filter(malha => /^Coluna/.test(malha.nomeObjeto))
+        .every(malha => malha.material === 'cinzaColuna'));
+    assert.equal(modelo.materiais.AzulejoBege.diffuseMap, modelo.materiais.CorExterna.diffuseMap);
+});
+
+test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outras portas brancas', async () => {
     const modelo = await lerModeloComMateriais('nc2a.obj');
     const portas = new Set(jogo.portas.keys());
     assert.equal(portas.size, 49);
+    const portaGoogle = 'Andar00__Sala002__Int__Porta.014';
+    const portasVidro = new Set([
+        portaGoogle,
+        ...['Andar00__Corredor__Int__PortaLeste', 'Andar00__Corredor__Int__PortaOeste',
+            'Andar01__Corredor__Int__PortaLeste', 'Andar01__Corredor__Int__PortaOeste',
+            'Andar00__Recepcao__Int__PortaCorredor', 'Andar00__Recepcao__Int__PortaExterior'
+        ].flatMap(par => [`${par}__Min`, `${par}__Max`])
+    ]);
 
     const material = modelo.materiais.PortaBranca;
     assert.equal(material.diffuseMap, '../texturas/porta_branca.jpg');
@@ -407,31 +434,48 @@ test('cada folha do NC2A tem UVs e usa a textura da porta branca', async () => {
         if (material.diffuseMap) await readFile(new URL(material.diffuseMap, modelo.biblioteca));
     }
 
-    const folhas = new Set();
-    for (const malha of modelo.malhas) {
-        const ehPorta = portas.has(malha.nomeObjeto);
-        assert.equal(malha.material === 'PortaBranca', ehPorta, malha.nomeObjeto);
-        if (!ehPorta) continue;
+    const materiaisPorta = new Set(['PortaVidro', 'FerragensPortaVidro', 'PortaBranca']);
+    const folhas = modelo.malhas.filter(malha => materiaisPorta.has(malha.material));
+    assert.deepEqual(new Set(folhas.map(malha => malha.nomeObjeto)), portas);
+    assert.ok(modelo.materiais.PortaVidro.opacity > 0 && modelo.materiais.PortaVidro.opacity < 0.5);
+    assert.equal(modelo.materiais.FerragensPortaVidro.opacity, 1);
 
-        folhas.add(malha.nomeObjeto);
-        assert.equal(malha.texturas.length, malha.posicoes.length * 2 / 3, malha.nomeObjeto);
-        assert.equal(Math.min(...malha.texturas), 0, malha.nomeObjeto);
-        assert.equal(Math.max(...malha.texturas), 1, malha.nomeObjeto);
-
-        const porta = jogo.portas.get(malha.nomeObjeto);
-        if (!porta.par) continue;
-        const eixoLargura = porta.x === porta.pivoX ? 2 : 0;
-        const dobradica = eixoLargura === 0 ? porta.pivoX : porta.pivoZ;
-        for (let i = 0; i < malha.posicoes.length / 3; i++) {
-            const faceLarga = Math.abs(malha.normais[i * 3 + 2 - eixoLargura]) > 0.9;
-            const naDobradica = Math.abs(malha.posicoes[i * 3 + eixoLargura] - dobradica) < EPSILON;
-            if (faceLarga && naDobradica) {
-                assert.equal(malha.texturas[i * 2 + 1], 0, malha.nomeObjeto);
+    for (const nome of portas) {
+        const partes = folhas.filter(malha => malha.nomeObjeto === nome);
+        if (portasVidro.has(nome)) {
+            const [painel, ferragens] = partes;
+            assert.deepEqual(partes.map(malha => malha.material), ['PortaVidro', 'FerragensPortaVidro'], nome);
+            assert.equal(painel.posicoes.length / 3, 6, nome);
+            const porta = jogo.portas.get(nome);
+            const eixoLargura = porta.x === porta.pivoX ? 2 : 0;
+            const eixoEspessura = 2 - eixoLargura;
+            const dobradica = eixoLargura === 0 ? porta.pivoX : porta.pivoZ;
+            const centro = eixoEspessura === 0 ? porta.x : porta.z;
+            assert.ok(painel.posicoes.every((valor, i) =>
+                i % 3 !== eixoEspessura || Math.abs(valor - centro) < EPSILON
+            ), nome);
+            assert.ok(ferragens.posicoes.some((valor, i) =>
+                i % 3 === eixoLargura && Math.abs(valor - dobradica) < EPSILON
+            ), nome);
+            for (let i = 0; i < ferragens.posicoes.length; i += 9) {
+                const [ax, ay, az, bx, by, bz, cx, cy, cz] = ferragens.posicoes.slice(i, i + 9);
+                const area = Math.hypot(
+                    (by - ay) * (cz - az) - (bz - az) * (cy - ay),
+                    (bz - az) * (cx - ax) - (bx - ax) * (cz - az),
+                    (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+                );
+                assert.ok(area > 0, nome);
             }
+            continue;
         }
+        const [malha] = partes;
+        assert.deepEqual(partes.map(parte => parte.material), ['PortaBranca'], nome);
+        assert.equal(malha.texturas.length, malha.posicoes.length * 2 / 3, nome);
+        assert.equal(Math.min(...malha.texturas), 0, nome);
+        assert.equal(Math.max(...malha.texturas), 1, nome);
+
     }
-    assert.deepEqual(folhas, portas);
-    assert.deepEqual(jogo.andar.salas.Google.portas, ['Andar00__Sala002__Int__Porta.014']);
+    assert.deepEqual(jogo.andar.salas.Google.portas, [portaGoogle]);
     assert.deepEqual(jogo.andar.salas.CAIS.portas, ['Andar00__Sala002__Int__Porta.003']);
 });
 
