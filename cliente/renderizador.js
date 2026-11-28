@@ -636,6 +636,23 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
           }
         }
 
+        if (objeto.ehBloco) {
+          const escala = (objeto.tamanho ?? 0.8) / 0.8;
+          const matrizModelo = multiplicar(
+            translacao(objeto.x, objeto.y, objeto.z),
+            escalaUniforme(escala)
+          );
+
+          desenharMalha(
+            cubo,
+            multiplicar(camera, matrizModelo),
+            matrizModelo,
+            objeto.cor ?? [0.85, 0.55, 0.15],
+            null
+          );
+          continue;
+        }
+
         const partes = malhasOBJ[objeto.modelo];
         const matrizModelo = objeto.matrizModelo;
         const matrizFinal = multiplicar(camera, matrizModelo);

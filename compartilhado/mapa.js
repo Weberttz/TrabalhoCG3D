@@ -68,7 +68,123 @@ export const PREDIO_NC2A = {
                 terreo('Sala002.009', 'laboratorio', -24, -9, -1),
                 terreo('Sala002.011', 'laboratorio', -9, -2, -1),
                 terreo('Sala002.012', 'laboratorio', -2, 5, -1),
-                terreo('Sala002.014', 'laboratorio', 5, 20, -1)
+                terreo('Sala002.014', 'laboratorio', 5, 20, -1),
+                {
+                    nome: 'Corredor',
+                    categoria: 'circulacao'
+                },
+                {
+                    nome: 'Recepcao',
+                    categoria: 'recepcao'
+                },
+                {
+                    nome: 'CAIS',
+                    categoria: 'laboratorio'
+                },
+                {
+                    nome: 'Sala002',
+                    categoria: 'laboratorio',
+
+                    // Ponto onde a mobília é posicionada.
+                    ancora: {
+                        x: 27.4,
+                        y: 0,
+                        z: 9.5,
+                        rotacaoY: 0
+                    },
+
+                    // Área aproximada utilizada para
+                    // identificar a sala do jogador.
+                    area: {
+                        minX: 24.5,
+                        maxX: 31.0,
+                        minZ: 4.4,
+                        maxZ: 11.8
+                    },
+
+                    // Mantém os nomes já utilizados no jogo.
+                    nomesMobiliario: {
+                        mesa: 'mesaEscritorio01',
+                        cadeira: 'cadeiraEscritorio01',
+                        computador: 'computadorSala002',
+                        lampada: 'lampada01'
+                    },
+
+                    objetos: [
+                        {
+                            nome: 'radio01',
+                            modelo: 'radio.obj',
+                            dx: 0.4,
+                            dy: 0.9,
+                            dz: 0,
+                            solido: true,
+                            interativo: true
+                        },
+                        {
+                            nome: 'lixeira01',
+                            modelo: 'lixeira.obj',
+                            dx: 3.1,
+                            dy: 0,
+                            dz: 1.1,
+                            solido: true,
+                            interativo: true
+                        },
+                        {
+                            nome: 'lixo01',
+                            modelo: null,
+                            dx: 1.6,
+                            dy: 0.2,
+                            dz: -0.5,
+                            ehBloco: true,
+                            tamanho: 0.1,
+                            cor: [0, 0, 0],
+                            item: true,
+                            podePegar: true,
+                            interativo: true,
+                            solido: false
+                        },
+                        {
+                            nome: 'chave01',
+                            modelo: null,
+                            dx: 1.0,
+                            dy: 0.2,
+                            dz: -2,
+                            item: true,
+                            cor: [0.9, 0.2, 0.2],
+                            tamanho: 0.1,
+                            ehBloco: true,
+                            podePegar: true,
+                            interativo: true,
+                            solido: false
+                        },
+                        {
+                            nome: 'ferramenta01',
+                            modelo: null,
+                            dx: -0.5,
+                            dy: 0.2,
+                            dz: -1.0,
+                            ehBloco: true,
+                            tamanho: 0.1,
+                            cor: [0, 1, 0],
+                            item: true,
+                            podePegar: true,
+                            interativo: true,
+                            solido: false
+                        },
+                        {
+                            nome: 'equipamentoQuebrado01',
+                            modelo: 'computador2.obj',
+                            dx: 2.0,
+                            dy: 0.75,
+                            dz: -3.2,
+                            ehBloco: false,
+                            item: false,
+                            interativo: false,
+                            solido: true
+                        }
+                    ],
+                    interativos: ['mesa'],
+                }
             ]
         },
         {
@@ -282,9 +398,21 @@ export function obterObjetoInterativoProximo(
         if (objeto.item && objeto.podePegar === false) continue;
         if (!objeto.interativo && !objeto.item) continue;
 
+        // Garante que o objeto está no mesmo andar do jogador (quando informado).
+        if (
+            jogador.andar &&
+            objeto.andar &&
+            objeto.andar !== jogador.andar
+        ) {
+            continue;
+        }
+
+        const objX = objeto.posicao?.x ?? objeto.x;
+        const objZ = objeto.posicao?.z ?? objeto.z;
+
         // Vetor do jogador até o objeto.
-        const dx = objeto.x - jogador.x;
-        const dz = objeto.z - jogador.z;
+        const dx = objX - jogador.x;
+        const dz = objZ - jogador.z;
 
         const distancia = Math.hypot(dx, dz);
 
