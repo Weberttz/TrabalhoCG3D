@@ -167,7 +167,7 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
 test('o perímetro invisível bloqueia os quatro lados e deixa a circulação externa livre', () => {
     const { minX, maxX, minZ, maxZ } = LIMITES_JOGAVEIS_NC2A;
     const bordas = [
-        [minX + 1, 25, -4, 0, 'x', minX + RAIO_JOGADOR],
+        [minX + 1, 16, -4, 0, 'x', minX + RAIO_JOGADOR],
         [maxX - 1, 29, 4, 0, 'x', maxX - RAIO_JOGADOR],
         [13, minZ + 1, 0, -4, 'z', minZ + RAIO_JOGADOR],
         [11, maxZ - 1, 0, 4, 'z', maxZ - RAIO_JOGADOR]
@@ -246,12 +246,59 @@ test('o gramado cobre os jardins e preserva o piso do NC2A e a rua', async () =>
         });
     }
 
-    for (const ponto of [[-51, 15], [16, 16], [3, 30], [-74, 16], [17, 65], [56, -23]]) {
+    for (const ponto of [[-51, 15], [16, 16], [3, 30], [-74, 16], [-90, 26], [56, -23]]) {
         assert.ok(temGrama(...ponto), ponto);
     }
-    for (const ponto of [[0, 0], [3, 18], [-25, 24], [3, 47], [81, 0]]) {
+    for (const ponto of [[0, 0], [3, 18], [-25, 24], [-64.5, 16], [0, 61], [-87, -41]]) {
         assert.equal(temGrama(...ponto), false, ponto);
     }
+
+    for (const { nome, x, z } of obterObjetosMapa().filter(objeto => objeto.modelo === 'arvore-campus.obj')) {
+        assert.ok(temGrama(x, z), nome);
+    }
+});
+
+test('a estrada encara a placa e o vizinho paralelo tem a base do NC2A', async () => {
+    const [nc2a, entorno] = await Promise.all([
+        lerModeloComMateriais('nc2a.obj'),
+        lerModeloComMateriais('entorno-campus.obj')
+    ]);
+
+    function limites(malha) {
+        const resultado = {};
+        for (const [i, eixo] of ['X', 'Y', 'Z'].entries()) {
+            const valores = malha.posicoes.filter((_, j) => j % 3 === i);
+            resultado[`min${eixo}`] = Math.min(...valores);
+            resultado[`max${eixo}`] = Math.max(...valores);
+        }
+        return resultado;
+    }
+
+    const piso = limites(nc2a.malhas.find(malha => malha.nomeObjeto === 'Andar00__Predio__Est__ChaoSemCol'));
+    const vizinho = limites(entorno.malhas.find(malha =>
+        malha.nomeObjeto === 'PredioLeste' && malha.material === 'bloco_claro'
+    ));
+    assert.deepEqual([vizinho.minX, vizinho.maxX], [piso.minX, piso.maxX]);
+    assert.equal(vizinho.maxZ - vizinho.minZ, piso.maxZ - piso.minZ);
+    assert.ok(vizinho.minZ > LIMITES_JOGAVEIS_NC2A.maxZ);
+
+    const telhado = limites(nc2a.malhas.find(malha => malha.nomeObjeto === 'Predio__TelhadoSemCol'));
+    assert.ok(Math.abs(vizinho.maxY - telhado.maxY) < 0.01);
+
+    const acesso = limites(entorno.malhas.find(malha =>
+        malha.nomeObjeto === 'PredioLeste' && malha.material === 'vidro_acesso'
+    ));
+    const [folha] = jogo.paresPortas.get('Andar00__Recepcao__Int__PortaExterior');
+    const entrada = folha.centroPar;
+    assert.ok(acesso.maxZ <= vizinho.minZ + EPSILON && acesso.minZ > entrada.z);
+    assert.ok(acesso.minX <= entrada.x && acesso.maxX >= entrada.x);
+
+    const placa = nc2a.malhas.find(malha => malha.material === 'PlacaNc2a');
+    const posicaoPlaca = limites(placa);
+    const rua = limites(entorno.malhas.find(malha => malha.nomeObjeto === 'Rua'));
+    assert.equal(placa.normais[0], -1);
+    assert.ok(rua.maxX < posicaoPlaca.minX && rua.maxX < LIMITES_JOGAVEIS_NC2A.minX);
+    assert.ok(rua.minZ < posicaoPlaca.minZ && rua.maxZ > posicaoPlaca.maxZ);
 });
 
 test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fontes', async () => {
