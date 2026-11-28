@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { carregarColisoesOBJ } from './colisaoOBJ.js';
-import { ObjetoInterativo, Predio } from '../compartilhado/estruturaPredio.js';
-import { MAPA, obterObjetosMapa, obterAlvosPorta, obterSalaEmPosicao, obterObjetoInterativoProximo } from '../compartilhado/mapa.js';
+import { Predio } from '../compartilhado/estruturaPredio.js';
+import {MAPA,obterAlvosPorta,obterObjetoInterativoProximo,obterObjetosMapa,obterSalaEmPosicao} from '../compartilhado/mapa.js';
 import { catalogarNC2A } from '../compartilhado/classificadorNC2A.js';
 import { TaskProximidade } from './tasks/TaskProximidade.js';
 import { TaskJogarLixo } from './tasks/TaskJogarLixo.js';
@@ -240,8 +240,8 @@ export class Jogo {
             id: 'task_abrir_porta_02',
             jogadorId: null,
             nomeItemChave: NOME_CHAVE,
-            x: portaAlvo?.x ?? 0,
-            z: portaAlvo?.z ?? 0
+            x: portaAlvo.x,
+            z: portaAlvo.z
         });
         this.tasks.set(taskPorta.id, taskPorta);
 
@@ -265,13 +265,10 @@ export class Jogo {
 
         // 2. Sobrescreve a interação da porta apenas até ela ser destrancada
         this.definirFuncaoInteracaoPorta(NOME_PORTA, (porta, jogador) => {
-            if (taskPorta.destrancarPorta(jogador)) {
-                porta.aberta = true;
+            if (!taskPorta.destrancarPorta(jogador)) return false;
 
-                // Remove o comportamento customizado: a partir de agora
-                // ela abre e fecha normalmente para qualquer jogador.
-                porta.aoInteragir = null;
-            }
+            porta.aoInteragir = null;
+            return true;
         });
 
         // Diagnóstico.
@@ -294,13 +291,14 @@ export class Jogo {
         }
 
         const NOME_ITEM_LIXO = 'lixo01';
+        const destinoLixo = this.andar.salas.Sala002.objetos.lixeira01.posicao;
 
         const taskLixo = new TaskJogarLixo({
             id: 'task_lixo_sala002',
             jogadorId: null,
             nomeItemLixo: NOME_ITEM_LIXO,
-            x: 30.5,
-            z: 10.6
+            x: destinoLixo.x,
+            z: destinoLixo.z
         });
         this.tasks.set(taskLixo.id, taskLixo);
 
@@ -338,7 +336,7 @@ export class Jogo {
         });
 
         this.definirFuncaoInteracao(
-            'Sala002',
+            'CAIS',
             'radio01',
             () => {
                 this.radio.ligado = !this.radio.ligado;
@@ -358,14 +356,15 @@ export class Jogo {
         );
 
         const NOME_FERRAMENTA = 'ferramenta01';
-        const alvoConserto = this.andar.salas['Sala002']?.objetos['equipamentoQuebrado01'];
+        const alvoConserto = this.andar.salas.Sala002.objetos.equipamentoQuebrado01.posicao;
 
         const taskConserto = new TaskProximidade({
             id: 'task_conserto_sala002',
             jogadorId: null,
             nomeItemFerramenta: NOME_FERRAMENTA,
-            x: alvoConserto?.posicao.x ?? 30.2,
-            z: alvoConserto?.posicao.z ?? 6.3,
+            andar: this.andar.nome,
+            x: alvoConserto.x,
+            z: alvoConserto.z,
             raioInteracao: 2.0,
             tempoNecessario: 4.0
         });
@@ -472,16 +471,9 @@ export class Jogo {
         this.soltarItemJogador(id);
         this.jogadores.delete(id);
 
-        for (const [taskId, task] of this.tasks.entries()) {
+        for (const task of this.tasks.values()) {
             if (task.jogadorId === id) {
-                if (
-                    task.id === 'task_lixo_sala002' ||
-                    task.id === 'task_conserto_sala002'
-                ) {
-                    task.liberar();
-                } else {
-                    this.tasks.delete(taskId);
-                }
+                task.liberar();
             }
         }
     }
@@ -590,9 +582,9 @@ export class Jogo {
             z: -Math.cos(jogador.anguloHorizontal)
         };
 
-        const candidatos = Object.values(andar.salas).flatMap(
-            sala => Object.values(sala.objetos)
-        );
+        const candidatos = Object.values(andar.salas)
+            .flatMap(sala => Object.values(sala.objetos))
+            .filter(objeto => !('podePegar' in objeto) || (objeto.podePegar && !jogador.itemSegurado));
 
         const objetoMaisProximo = obterObjetoInterativoProximo(
             jogador,
@@ -603,10 +595,6 @@ export class Jogo {
         );
 
         if (!objetoMaisProximo || typeof objetoMaisProximo.interagir !== 'function') {
-            return false;
-        }
-
-        if ('podePegar' in objetoMaisProximo && jogador.itemSegurado) {
             return false;
         }
 
@@ -667,7 +655,8 @@ export class Jogo {
                     z: origemZ + pivoZ - sentido * (centroX - pivoX)
                 },
                 aberta: false,
-                ultimaInteracaoEm: 0
+                ultimaInteracaoEm: 0,
+                aoInteragir: null
             };
 
             this.portas.set(porta.nome, porta);
@@ -727,14 +716,11 @@ export class Jogo {
             );
             if (folhas.some(folha => folha.nome === colisor?.nome)) return false;
         }
-        porta.ultimaInteracaoEm = agora;
 
-        if (typeof porta.aoInteragir === 'function') {
-            porta.aoInteragir(porta, jogador);
-            return true;
+        if (typeof porta.aoInteragir === 'function' && !porta.aoInteragir(porta, jogador)) {
+            return false;
         }
 
-        porta.aberta = !porta.aberta;
         for (const folha of folhas) {
             folha.ultimaInteracaoEm = agora;
             folha.aberta = aberta;
@@ -804,7 +790,7 @@ export class Jogo {
         const jogador = this.jogadores.get(jogadorId);
 
         const radio = this.predio.andares['Andar00']
-            ?.salas['Sala002']
+            ?.salas['CAIS']
             ?.objetos['radio01'];
 
         if (!jogador || !radio) {
@@ -893,25 +879,6 @@ export class Jogo {
                 CONFIGURACAO.tamanhoCubo
             ) {
                 return false;
-            }
-        }
-
-        const andarAtual = this.predio.andares[jogador.andar];
-        if (andarAtual) {
-            for (const sala of Object.values(andarAtual.salas)) {
-                for (const objeto of Object.values(sala.objetos)) {
-                    if (!objeto.temColisao || !objeto.ehBloco) continue;
-
-                    const metade = (objeto.tamanho ?? 0.8) / 2;
-                    const raio = CONFIGURACAO.tamanhoCubo / 2;
-
-                    if (
-                        Math.abs(x - objeto.posicao.x) < metade + raio &&
-                        Math.abs(z - objeto.posicao.z) < metade + raio
-                    ) {
-                        return false;
-                    }
-                }
             }
         }
 

@@ -6,6 +6,7 @@ export class TaskProximidade extends TaskBase {
     super({ ...opcoes, tipo: 'conserto' });
     this.tempoNecessario = opcoes.tempoNecessario || 4.0;
     this.nomeItemFerramenta = opcoes.nomeItemFerramenta ?? null;
+    this.andar = opcoes.andar ?? null;
     this.estaCarregando = false;
   }
 
@@ -24,7 +25,9 @@ export class TaskProximidade extends TaskBase {
       !this.nomeItemFerramenta ||
       jogador?.itemSegurado === this.nomeItemFerramenta;
 
-    const perto = temFerramenta && this.jogadorEstaNaArea(jogador);
+    const perto = temFerramenta &&
+      (!this.andar || jogador?.andar === this.andar) &&
+      this.jogadorEstaNaArea(jogador);
 
     if (perto) {
       this.estaCarregando = true;

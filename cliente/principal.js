@@ -51,7 +51,7 @@ function obterNomeMissao(task) {
   const nomes = {
     task_lixo_sala002: "Recolher o lixo da Sala 002",
     task_conserto_sala002: "Consertar o equipamento da Sala 002",
-    task_energia_1: "Restaurar a energia",
+    task_abrir_porta_02: "Destrancar a porta da Sala 002.002",
   };
 
   return (
@@ -139,11 +139,8 @@ async function iniciarJogo() {
     }
     // O servidor decide qual objeto foi acionado.
     enviarInteracao();
-
-    configurarDrop(() => {
-      enviarDrop();
-    });
   });
+  configurarDrop(enviarDrop);
 
   // T solicita a próxima música ao servidor.
   window.addEventListener('keydown', evento => {
@@ -270,7 +267,6 @@ async function iniciarJogo() {
           : null
       );
       // Interação com os objetos
-      // Interação com os objetos
       const direcaoOlhar = {
         x: Math.sin(anguloHorizontal),
         z: -Math.cos(anguloHorizontal)
@@ -281,16 +277,17 @@ async function iniciarJogo() {
           String(jogador.id) === String(meuId)
       );
 
-      const jaSegurandoAlgo = (estado?.itens ?? []).some(
+      const itens = estado?.itens ?? [];
+      const jaSegurandoAlgo = itens.some(
         item => String(item.seguradoPor) === String(meuId)
       );
 
-      const itensServidor = (estado?.itens ?? []).map(item => ({
+      const itensServidor = jaSegurandoAlgo ? [] : itens.map(item => ({
         ...item,
         item: true,
-        interativo: item.visivel && item.podePegar && !jaSegurandoAlgo,
+        interativo: item.visivel && item.podePegar,
       }));
-      
+
       const portasInterativas = (estado?.portas ?? [])
         .flatMap(porta => obterAlvosPorta(porta, meuJogador));
 
