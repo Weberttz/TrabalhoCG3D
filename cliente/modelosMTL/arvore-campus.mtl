@@ -1,0 +1,23 @@
+newmtl casca
+Ka 0.35 0.26 0.19
+Kd 0.35 0.26 0.19
+Ks 0.01 0.01 0.01
+Ns 16
+
+newmtl folha_escura
+Ka 0.22 0.4 0.19
+Kd 0.22 0.4 0.19
+Ks 0.01 0.01 0.01
+Ns 16
+
+newmtl folha_media
+Ka 0.3 0.49 0.22
+Kd 0.3 0.49 0.22
+Ks 0.01 0.01 0.01
+Ns 16
+
+newmtl folha_clara
+Ka 0.43 0.57 0.24
+Kd 0.43 0.57 0.24
+Ks 0.01 0.01 0.01
+Ns 16

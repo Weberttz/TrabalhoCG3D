@@ -62,7 +62,7 @@ export function gerarIluminacaoNC2A(andares) {
 
     for (const andar of andares) {
         const terreo = andar.nivel === 0;
-        const teto = terreo ? 3.88 : 8;
+        const teto = terreo ? 4 : 8;
         const setores = [
             ['CorredorOeste', -45, -10],
             ['CorredorCentral', -10, 7],
@@ -85,7 +85,7 @@ export function gerarIluminacaoNC2A(andares) {
         for (const sala of andar.salas.filter(sala => sala.area)) {
             const { minX, maxX, minZ, maxZ } = sala.area;
             const limites = { minX: minX - 0.12, maxX: maxX + 0.12, minZ: minZ - 0.1, maxZ: maxZ + 0.1 };
-            const google = terreo && sala.nome === 'Sala002.014';
+            const google = terreo && sala.nome === 'Google';
 
             if (google) {
                 zonas.push(criarZona(andar, sala.nome, limites, teto, PENDENTE_GOOGLE, [

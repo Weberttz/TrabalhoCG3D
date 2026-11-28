@@ -1,0 +1,36 @@
+// A área jogável inclui o prédio, a circulação coberta e o gramado ao redor.
+export const LIMITES_JOGAVEIS_NC2A = Object.freeze({
+    minX: -57, maxX: 57, minZ: -24, maxZ: 41.2
+});
+
+export const SALA_EXTERIOR_NC2A = 'Exterior';
+
+const arvoresJogaveis = [
+    [-45, -19, 0.97], [-25, -20, 0.88], [20, -18, 1.07], [44, -19, 1.05],
+    [52, -4, 0.91], [47, 29, 1.01], [28, 35, 1.04], [-24, 37, 0.89],
+    [-49, 35, 0.85], [-49, 23, 1.13], [-50, 7, 0.99]
+];
+
+const arvoresCenario = [
+    [-41, -45, 0.98], [-38, -37, 1.14], [-22, -49, 1.15], [-17, -34, 0.86],
+    [3, -36, 0.93], [15, -49, 0.99], [23, -36, 0.88], [35, -52, 1.14],
+    [43, -42, 1.13], [51, -33, 1.14], [-82, -11, 1.00], [-91, -17, 1.02],
+    [-96, -5, 0.86], [-83, 3, 0.94], [-96, 12, 0.99], [-79, 18, 1.07],
+    [-91, 26, 1.01], [-82, 35, 1.06], [-96, 46, 0.86], [-81, 51, 0.87],
+    [-90, 62, 1.16], [-79, 72, 0.92], [-98, 69, 1.18]
+];
+
+function instanciarArvores(posicoes, setor, solido) {
+    return posicoes.map(([x, z, escala], i) => ({
+        nome: `arvore_${setor}_${i + 1}`,
+        modelo: 'arvore-campus.obj',
+        x, y: 0, z, escala, solido,
+        rotacaoY: (i * 2.4) % (2 * Math.PI)
+    }));
+}
+
+export const OBJETOS_AREA_EXTERNA_NC2A = [
+    { nome: 'entorno_campus', modelo: 'entorno-campus.obj', x: 0, y: 0, z: 0, solido: false },
+    ...instanciarArvores(arvoresJogaveis, 'gramado', true),
+    ...instanciarArvores(arvoresCenario, 'entorno', false)
+].map(objeto => ({ ...objeto, sala: SALA_EXTERIOR_NC2A, andar: 'Andar00' }));

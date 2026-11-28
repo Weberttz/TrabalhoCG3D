@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { carregarColisoesOBJ } from './colisaoOBJ.js';
+import { carregarColisoesOBJ, RAIO_JOGADOR } from './colisaoOBJ.js';
+import { LIMITES_JOGAVEIS_NC2A } from '../compartilhado/areaExternaNC2A.js';
 import { Predio } from '../compartilhado/estruturaPredio.js';
 import {MAPA,obterAlvosPorta,obterObjetoInterativoProximo,obterObjetosMapa,obterSalaEmPosicao} from '../compartilhado/mapa.js';
 import { catalogarNC2A } from '../compartilhado/classificadorNC2A.js';
@@ -859,9 +860,12 @@ export class Jogo {
 
     // Validação de colisão
     podeOcupar(jogador, x, z) {
+        const { minX, maxX, minZ, maxZ } = LIMITES_JOGAVEIS_NC2A;
         if (
             !Number.isFinite(x) ||
-            !Number.isFinite(z)
+            !Number.isFinite(z) ||
+            x < minX + RAIO_JOGADOR || x > maxX - RAIO_JOGADOR ||
+            z < minZ + RAIO_JOGADOR || z > maxZ - RAIO_JOGADOR
         ) {
             return false;
         }

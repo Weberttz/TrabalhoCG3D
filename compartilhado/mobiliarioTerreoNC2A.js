@@ -116,13 +116,13 @@ export const MOBILIARIO_TERREO_NC2A = {
     ],
     'Sala002.001': salaAula(31, 33.98, 9.15, [35.59, 37.04], FILEIRAS_SALA),
     'Sala002.002': salaAula(38, 41.0, 9.16, [42.63, 44.07], FILEIRAS_SALA),
-    'Sala002.007': [
+    GesadEstagio: [
         ...mesaReuniao(-34.9, -10.69),
         ...bancada('bancada_oeste', -37.08, -6.98, 1, [-8.68, -7.52, -6.36, -5.20]),
         ...mesaApoio('mesa_norte', -32.23, -8.23, -1),
         ...mesaApoio('mesa_sul', -32.23, -6.07, 1)
     ],
-    'Sala002.009': [
+    Laura: [
         ...bancada('bancada_oeste', -22.87, -8.74, 1, [-10.37, -9.23, -8.09, -6.95]),
         ...bancada('bancada_central', -16.62, -8.60, -1, [-10.31, -9.16, -8.01, -6.86]),
         ...bancada('bancada_leste', -10.13, -8.62, -1, [-10.35, -9.19, -8.03, -6.87])
@@ -130,7 +130,7 @@ export const MOBILIARIO_TERREO_NC2A = {
     'Sala002.010': salaAula(7, 10.32, 8.75,
         [13.2, 14.58, 15.96, 17.34, 18.72, 20.1, 21.48, 22.86],
         [5.15, 6.57, 8, 9.43, 10.85]),
-    'Sala002.014': [
+    Google: [
         ...mesaGrupo('grupo_noroeste', 7.02, -9.83),
         ...mesaGrupo('grupo_sudoeste', 6.76, -6.69),
         ...mesaGrupo('grupo_nordeste', 17.63, -10.14),

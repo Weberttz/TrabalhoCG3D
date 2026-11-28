@@ -1,7 +1,7 @@
 
 import { readFile } from 'node:fs/promises';
 
-const RAIO_JOGADOR = 0.3;
+export const RAIO_JOGADOR = 0.3;
 const ALTURA_JOGADOR = 1.7;
 const MARGEM = 0.001;
 

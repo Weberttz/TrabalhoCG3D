@@ -9,10 +9,12 @@ import {
     obterAlvosPorta,
     obterObjetoInterativoProximo,
     obterObjetosMapa,
+    obterSalaEmPosicao,
     PREDIO_NC2A
 } from '../compartilhado/mapa.js';
 import { Jogo } from '../servidor/jogo.js';
-import { carregarColisoesOBJ } from '../servidor/colisaoOBJ.js';
+import { carregarColisoesOBJ, RAIO_JOGADOR } from '../servidor/colisaoOBJ.js';
+import { LIMITES_JOGAVEIS_NC2A, SALA_EXTERIOR_NC2A } from '../compartilhado/areaExternaNC2A.js';
 
 const EPSILON = 0.002;
 const jogo = new Jogo();
@@ -48,7 +50,9 @@ function sobrepoem(a, b) {
 }
 
 test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
-    const objetos = obterObjetosMapa().filter(objeto => objeto.modelo && objeto.sala !== 'nc2a' && !objeto.luz);
+    const objetos = obterObjetosMapa().filter(objeto =>
+        objeto.modelo && objeto.sala !== 'nc2a' && objeto.sala !== SALA_EXTERIOR_NC2A && !objeto.luz
+    );
     const modelos = new Map(jogo.modelosColisao);
 
     for (const modelo of new Set(objetos.map(objeto => objeto.modelo))) {
@@ -82,7 +86,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
             assert.ok(moveis.length > 0, sala.nome);
 
             const piso = sala.ancora.y;
-            const teto = piso === 0 ? 3.88 : 8;
+            const teto = piso === 0 ? 4 : 8;
             for (const [i, { nome, limites }] of moveis.entries()) {
                 assert.ok(limites.minY >= piso - EPSILON && limites.maxY <= teto + EPSILON, nome);
                 for (const eixo of ['X', 'Z']) {
@@ -130,8 +134,8 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
 
 test('o térreo respeita as salas vazias e os assentos e equipamentos da planta', () => {
     const objetos = obterObjetosMapa().filter(objeto => objeto.andar === 'Andar00' && !objeto.luz);
-    const vazias = ['Sala015', 'Sala002.004', 'Sala002.008', 'Sala002.011',
-        'Sala002.012', 'Sala002.013', 'Sala002.016'];
+    const vazias = ['Sala015', 'Sala002.004', 'Inetsys', 'BanheiroFeminino',
+        'BanheiroMasculino', 'Ldi', 'Sala002.016'];
     for (const sala of vazias) {
         assert.ok(objetos.every(objeto => objeto.sala !== sala), sala);
     }
@@ -144,14 +148,14 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
         assert.equal(contar(sala, 'cadeira-aula-jogo.obj'), 7);
         assert.equal(contar(sala, 'lousa-terreo.obj'), 1);
     }
-    assert.equal(contar('Sala002.007', 'notebook.obj'), 6);
-    assert.equal(contar('Sala002.009', 'notebook.obj'), 12);
-    assert.equal(contar('Sala002.007', 'office-chair-jogo.obj'), 14);
-    assert.equal(contar('Sala002.009', 'office-chair-jogo.obj'), 12);
-    assert.equal(contar('Sala002.014', 'mesa-google.obj'), 2);
-    assert.equal(contar('Sala002.014', 'pufe.obj'), 8);
+    assert.equal(contar('GesadEstagio', 'notebook.obj'), 6);
+    assert.equal(contar('Laura', 'notebook.obj'), 12);
+    assert.equal(contar('GesadEstagio', 'office-chair-jogo.obj'), 14);
+    assert.equal(contar('Laura', 'office-chair-jogo.obj'), 12);
+    assert.equal(contar('Google', 'mesa-google.obj'), 2);
+    assert.equal(contar('Google', 'pufe.obj'), 8);
 
-    const cadeiras = objetos.filter(objeto => objeto.sala === 'Sala002.014' && objeto.modelo === 'cadeira.obj');
+    const cadeiras = objetos.filter(objeto => objeto.sala === 'Google' && objeto.modelo === 'cadeira.obj');
     assert.equal(cadeiras.length, 16);
     const cores = new Map();
     for (const cadeira of cadeiras) {
@@ -159,6 +163,37 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
         cores.set(rgb, (cores.get(rgb) ?? 0) + 1);
     }
     assert.deepEqual([...cores.values()], [4, 4, 4, 4]);
+});
+
+test('o perímetro invisível bloqueia os quatro lados e deixa a circulação externa livre', () => {
+    const { minX, maxX, minZ, maxZ } = LIMITES_JOGAVEIS_NC2A;
+    const bordas = [
+        [minX + 1, 16, -4, 0, 'x', minX + RAIO_JOGADOR],
+        [maxX - 1, 29, 4, 0, 'x', maxX - RAIO_JOGADOR],
+        [13, minZ + 1, 0, -4, 'z', minZ + RAIO_JOGADOR],
+        [11, maxZ - 1, 0, 4, 'z', maxZ - RAIO_JOGADOR]
+    ];
+
+    for (const [x, z, dx, dz, eixo, limite] of bordas) {
+        const jogador = { id: -1, x, y: 0, z };
+        assert.ok(jogo.podeOcupar(jogador, x, z));
+        assert.equal(jogo.podeOcupar(jogador, x + dx, z + dz), false);
+        jogo.movimentarComColisao(jogador, dx, dz);
+        assert.ok(Math.abs(jogador[eixo] - limite) <= 0.05 + EPSILON);
+        assert.ok(jogador.x >= minX + RAIO_JOGADOR && jogador.x <= maxX - RAIO_JOGADOR);
+        assert.ok(jogador.z >= minZ + RAIO_JOGADOR && jogador.z <= maxZ - RAIO_JOGADOR);
+        jogo.movimentarComColisao(jogador, -dx, -dz);
+        assert.ok(Math.abs(jogador[eixo] - limite) >= 4 - EPSILON);
+    }
+
+    const jogador = { id: -1, x: 3, y: 0, z: 13.4 };
+    jogo.movimentarComColisao(jogador, 0, 23.6);
+    assert.ok(Math.abs(jogador.z - 37) < EPSILON);
+    assert.equal(obterSalaEmPosicao('Andar00', jogador.x, jogador.z), SALA_EXTERIOR_NC2A);
+
+    const arvore = obterObjetosMapa().find(objeto => objeto.modelo === 'arvore-campus.obj' && objeto.solido);
+    assert.equal(jogo.podeOcupar(jogador, arvore.x, arvore.z), false);
+    assert.ok(jogo.podeOcupar(jogador, arvore.x + 1.25, arvore.z));
 });
 
 test('é possível atravessar os quatro corredores entre fileiras do auditório', () => {
@@ -191,6 +226,82 @@ async function lerModeloComMateriais(nome) {
     return { ...modelo, biblioteca, materiais };
 }
 
+test('o gramado cobre os jardins e preserva o piso do NC2A e a rua', async () => {
+    const modelo = await lerModeloComMateriais('entorno-campus.obj');
+    const gramado = modelo.malhas.find(malha => malha.nomeObjeto === 'Gramado');
+    assert.equal(gramado.texturas.length * 3, gramado.posicoes.length * 2);
+    await readFile(new URL(modelo.materiais[gramado.material].diffuseMap, modelo.biblioteca));
+
+    const triangulos = [];
+    for (let i = 0; i < gramado.posicoes.length; i += 9) {
+        const p = gramado.posicoes;
+        triangulos.push([[p[i], p[i + 2]], [p[i + 3], p[i + 5]], [p[i + 6], p[i + 8]]]);
+    }
+    function temGrama(x, z) {
+        return triangulos.some(triangulo => {
+            const lados = triangulo.map(([ax, az], i) => {
+                const [bx, bz] = triangulo[(i + 1) % 3];
+                return (bx - ax) * (z - az) - (bz - az) * (x - ax);
+            });
+            return lados.every(lado => lado >= 0) || lados.every(lado => lado <= 0);
+        });
+    }
+
+    for (const ponto of [[-51, 15], [16, 16], [3, 30], [-74, 16], [-90, 26], [56, -23]]) {
+        assert.ok(temGrama(...ponto), ponto);
+    }
+    for (const ponto of [[0, 0], [3, 18], [-25, 24], [-64.5, 16], [0, 61], [-87, -41]]) {
+        assert.equal(temGrama(...ponto), false, ponto);
+    }
+
+    for (const { nome, x, z } of obterObjetosMapa().filter(objeto => objeto.modelo === 'arvore-campus.obj')) {
+        assert.ok(temGrama(x, z), nome);
+    }
+});
+
+test('a estrada encara a placa e o vizinho paralelo tem a base do NC2A', async () => {
+    const [nc2a, entorno] = await Promise.all([
+        lerModeloComMateriais('nc2a.obj'),
+        lerModeloComMateriais('entorno-campus.obj')
+    ]);
+
+    function limites(malha) {
+        const resultado = {};
+        for (const [i, eixo] of ['X', 'Y', 'Z'].entries()) {
+            const valores = malha.posicoes.filter((_, j) => j % 3 === i);
+            resultado[`min${eixo}`] = Math.min(...valores);
+            resultado[`max${eixo}`] = Math.max(...valores);
+        }
+        return resultado;
+    }
+
+    const piso = limites(nc2a.malhas.find(malha => malha.nomeObjeto === 'Andar00__Predio__Est__ChaoSemCol'));
+    const vizinho = limites(entorno.malhas.find(malha =>
+        malha.nomeObjeto === 'PredioLeste' && malha.material === 'bloco_claro'
+    ));
+    assert.deepEqual([vizinho.minX, vizinho.maxX], [piso.minX, piso.maxX]);
+    assert.equal(vizinho.maxZ - vizinho.minZ, piso.maxZ - piso.minZ);
+    assert.ok(vizinho.minZ > LIMITES_JOGAVEIS_NC2A.maxZ);
+
+    const telhado = limites(nc2a.malhas.find(malha => malha.nomeObjeto === 'Predio__TelhadoSemCol'));
+    assert.ok(Math.abs(vizinho.maxY - telhado.maxY) < 0.01);
+
+    const acesso = limites(entorno.malhas.find(malha =>
+        malha.nomeObjeto === 'PredioLeste' && malha.material === 'vidro_acesso'
+    ));
+    const [folha] = jogo.paresPortas.get('Andar00__Recepcao__Int__PortaExterior');
+    const entrada = folha.centroPar;
+    assert.ok(acesso.maxZ <= vizinho.minZ + EPSILON && acesso.minZ > entrada.z);
+    assert.ok(acesso.minX <= entrada.x && acesso.maxX >= entrada.x);
+
+    const placa = nc2a.malhas.find(malha => malha.material === 'PlacaNc2a');
+    const posicaoPlaca = limites(placa);
+    const rua = limites(entorno.malhas.find(malha => malha.nomeObjeto === 'Rua'));
+    assert.equal(placa.normais[0], -1);
+    assert.ok(rua.maxX < posicaoPlaca.minX && rua.maxX < LIMITES_JOGAVEIS_NC2A.minX);
+    assert.ok(rua.minZ < posicaoPlaca.minZ && rua.maxZ > posicaoPlaca.maxZ);
+});
+
 test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fontes', async () => {
     const { luminarias, zonas } = ILUMINACAO_NC2A;
     const limites = new Map();
@@ -204,7 +315,7 @@ test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fo
     assert.equal(new Set(luminarias.map(luminaria => luminaria.nome)).size, luminarias.length);
     for (const luminaria of luminarias) {
         const { nome, modelo, andar, sala, y, luz } = luminaria;
-        const teto = andar === 'Andar00' ? 3.88 : 8;
+        const teto = andar === 'Andar00' ? 4 : 8;
         const caixas = limites.get(modelo);
         assert.ok(Math.abs(y + Math.max(...caixas.map(caixa => caixa.maximoY)) - teto) < EPSILON, nome);
         assert.ok(y + Math.min(...caixas.map(caixa => caixa.minimoY)) > teto - 0.90, nome);
@@ -213,7 +324,7 @@ test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fo
 
         if (sala === 'Corredor') {
             assert.equal(modelo, 'plafon-corredor.obj');
-        } else if (andar === 'Andar00' && sala === 'Sala002.014') {
+        } else if (andar === 'Andar00' && sala === 'Google') {
             assert.equal(modelo, 'ceiling-lamp.obj');
             assert.ok(luz.cor[0] > luz.cor[1] && luz.cor[1] > luz.cor[2]);
         } else {
@@ -275,42 +386,98 @@ test('o pavimento superior usa cadeiras com apoio, pés no piso e textura UV', a
     }
 });
 
-test('cada folha do NC2A tem UVs e usa a textura da porta branca', async () => {
+test('o NC2A tem acabamento externo bege e paredes internas brancas', async () => {
+    const modelo = await lerModeloComMateriais('nc2a.obj');
+    const fachada = modelo.malhas.filter(malha => malha.nomeObjeto === 'Andar00__Sala002__Est__ParedeFundo');
+    assert.deepEqual(new Set(fachada.map(malha => malha.material)), new Set(['CorBege', 'ParedeBranca']));
+    for (const malha of fachada) {
+        for (let i = 2; i < malha.normais.length; i += 3) {
+            assert.equal(malha.material === 'CorBege', malha.normais[i] > 0.9);
+        }
+    }
+
+    const { CorBege: bege, ParedeBranca: branco, cinzaColuna: coluna } = modelo.materiais;
+    assert.ok(bege.diffuse[0] > bege.diffuse[1] && bege.diffuse[1] > bege.diffuse[2]);
+    assert.ok(branco.diffuse.every(cor => cor >= 0.95));
+    assert.ok(coluna.diffuse.every((cor, i) => cor < bege.diffuse[i]));
+    assert.ok(modelo.malhas.filter(malha => /^Coluna/.test(malha.nomeObjeto))
+        .every(malha => malha.material === 'cinzaColuna'));
+    assert.equal(modelo.materiais.AzulejoBege.diffuseMap, modelo.materiais.CorExterna.diffuseMap);
+});
+
+test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outras portas brancas', async () => {
     const modelo = await lerModeloComMateriais('nc2a.obj');
     const portas = new Set(jogo.portas.keys());
+    assert.equal(portas.size, 49);
+    const portaGoogle = 'Andar00__Sala002__Int__Porta.014';
+    const portasVidro = new Set([
+        portaGoogle,
+        ...['Andar00__Corredor__Int__PortaLeste', 'Andar00__Corredor__Int__PortaOeste',
+            'Andar01__Corredor__Int__PortaLeste', 'Andar01__Corredor__Int__PortaOeste',
+            'Andar00__Recepcao__Int__PortaCorredor', 'Andar00__Recepcao__Int__PortaExterior'
+        ].flatMap(par => [`${par}__Min`, `${par}__Max`])
+    ]);
 
     const material = modelo.materiais.PortaBranca;
     assert.equal(material.diffuseMap, '../texturas/porta_branca.jpg');
     await readFile(new URL(material.diffuseMap, modelo.biblioteca));
 
-    const azulejo = modelo.materiais.AzulejoInterno;
+    const azulejo = modelo.materiais.CorExterna;
     assert.equal(azulejo.diffuseMap, '../texturas/parede_azulejo_branco.jpg');
-    await readFile(new URL(azulejo.diffuseMap, modelo.biblioteca));
-
-    const folhas = new Set();
-    for (const malha of modelo.malhas) {
-        const ehPorta = portas.has(malha.nomeObjeto);
-        assert.equal(malha.material === 'PortaBranca', ehPorta, malha.nomeObjeto);
-        if (!ehPorta) continue;
-
-        folhas.add(malha.nomeObjeto);
-        assert.equal(malha.texturas.length, malha.posicoes.length * 2 / 3, malha.nomeObjeto);
-        assert.equal(Math.min(...malha.texturas), 0, malha.nomeObjeto);
-        assert.equal(Math.max(...malha.texturas), 1, malha.nomeObjeto);
-
-        const porta = jogo.portas.get(malha.nomeObjeto);
-        if (!porta.par) continue;
-        const eixoLargura = porta.x === porta.pivoX ? 2 : 0;
-        const dobradica = eixoLargura === 0 ? porta.pivoX : porta.pivoZ;
-        for (let i = 0; i < malha.posicoes.length / 3; i++) {
-            const faceLarga = Math.abs(malha.normais[i * 3 + 2 - eixoLargura]) > 0.9;
-            const naDobradica = Math.abs(malha.posicoes[i * 3 + eixoLargura] - dobradica) < EPSILON;
-            if (faceLarga && naDobradica) {
-                assert.equal(malha.texturas[i * 2 + 1], 0, malha.nomeObjeto);
-            }
-        }
+    assert.deepEqual(azulejo.uvTransform.escala, [1, 1]);
+    const telhado = modelo.malhas.find(malha => malha.nomeObjeto === 'Predio__TelhadoSemCol');
+    assert.equal(modelo.materiais[telhado.material].diffuseMap, '../texturas/telha_nc2a.webp');
+    assert.deepEqual(modelo.materiais[telhado.material].uvTransform.escala, [1, 1]);
+    const materiaisUsados = new Set(modelo.malhas.map(malha => malha.material));
+    for (const nome of materiaisUsados) {
+        const material = modelo.materiais[nome];
+        assert.ok(material, nome);
+        if (material.diffuseMap) await readFile(new URL(material.diffuseMap, modelo.biblioteca));
     }
-    assert.deepEqual(folhas, portas);
+
+    const materiaisPorta = new Set(['PortaVidro', 'FerragensPortaVidro', 'PortaBranca']);
+    const folhas = modelo.malhas.filter(malha => materiaisPorta.has(malha.material));
+    assert.deepEqual(new Set(folhas.map(malha => malha.nomeObjeto)), portas);
+    assert.ok(modelo.materiais.PortaVidro.opacity > 0 && modelo.materiais.PortaVidro.opacity < 0.5);
+    assert.equal(modelo.materiais.FerragensPortaVidro.opacity, 1);
+
+    for (const nome of portas) {
+        const partes = folhas.filter(malha => malha.nomeObjeto === nome);
+        if (portasVidro.has(nome)) {
+            const [painel, ferragens] = partes;
+            assert.deepEqual(partes.map(malha => malha.material), ['PortaVidro', 'FerragensPortaVidro'], nome);
+            assert.equal(painel.posicoes.length / 3, 6, nome);
+            const porta = jogo.portas.get(nome);
+            const eixoLargura = porta.x === porta.pivoX ? 2 : 0;
+            const eixoEspessura = 2 - eixoLargura;
+            const dobradica = eixoLargura === 0 ? porta.pivoX : porta.pivoZ;
+            const centro = eixoEspessura === 0 ? porta.x : porta.z;
+            assert.ok(painel.posicoes.every((valor, i) =>
+                i % 3 !== eixoEspessura || Math.abs(valor - centro) < EPSILON
+            ), nome);
+            assert.ok(ferragens.posicoes.some((valor, i) =>
+                i % 3 === eixoLargura && Math.abs(valor - dobradica) < EPSILON
+            ), nome);
+            for (let i = 0; i < ferragens.posicoes.length; i += 9) {
+                const [ax, ay, az, bx, by, bz, cx, cy, cz] = ferragens.posicoes.slice(i, i + 9);
+                const area = Math.hypot(
+                    (by - ay) * (cz - az) - (bz - az) * (cy - ay),
+                    (bz - az) * (cx - ax) - (bx - ax) * (cz - az),
+                    (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+                );
+                assert.ok(area > 0, nome);
+            }
+            continue;
+        }
+        const [malha] = partes;
+        assert.deepEqual(partes.map(parte => parte.material), ['PortaBranca'], nome);
+        assert.equal(malha.texturas.length, malha.posicoes.length * 2 / 3, nome);
+        assert.equal(Math.min(...malha.texturas), 0, nome);
+        assert.equal(Math.max(...malha.texturas), 1, nome);
+
+    }
+    assert.deepEqual(jogo.andar.salas.Google.portas, [portaGoogle]);
+    assert.deepEqual(jogo.andar.salas.CAIS.portas, ['Andar00__Sala002__Int__Porta.003']);
 });
 
 test('o centro de cada folha continua transitável com a porta aberta', () => {
@@ -323,7 +490,7 @@ test('o centro de cada folha continua transitável com a porta aberta', () => {
         const jogador = {
             id: -1,
             x: porta.x,
-            y: porta.nome.startsWith('Andar01') ? 4.01 : 0,
+            y: porta.nome.startsWith('Andar01') ? 4 : 0,
             z: porta.z
         };
         jogador[eixo] -= lado * 1.25;
@@ -401,7 +568,7 @@ test('a interação no centro abre as portas duplas e conecta os setores do tér
         assert.ok(jogo.alternarPorta(jogador.id, 'Andar00__Sala002__Int__Porta.013'));
         caminhar(-23.5, 6.25);
         jogo.atualizar(0);
-        assert.equal(jogador.sala, 'Sala002.013');
+        assert.equal(jogador.sala, 'Ldi');
     } finally {
         jogo.removerJogador(jogador.id);
         jogo.removerJogador(outro.id);
@@ -417,7 +584,7 @@ test('a colisão acompanha a mesa girada e a escala da lousa', () => {
     assert.equal(jogo.podeOcupar(terreo, 26.92, 8.48), false);
     assert.equal(jogo.podeOcupar(terreo, 27.68, 8.48), true);
 
-    const superior = { id: -1, y: 4.01 };
+    const superior = { id: -1, y: 4 };
     const quadro = obterObjetosMapa().find(objeto =>
         objeto.sala === 'Sala104' && objeto.modelo === 'lousa.obj'
     );
