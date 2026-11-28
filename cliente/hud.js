@@ -22,7 +22,7 @@ export function criarHUD() {
                 <div class="nc2a-logo" aria-hidden="true">N</div>
                 <div class="nc2a-identidade-textos">
                     <span class="nc2a-subtitulo">Núcleo de Computação</span>
-                    <strong class="nc2a-nome">NC2A Simulator</strong>
+                    <strong class="nc2a-nome">NC2A</strong>
                 </div>
             </div>
 
@@ -224,9 +224,14 @@ export function criarHUD() {
         );
 
         const ehRadio = nome === 'radio01';
+        const ehPorta = nome.includes('__Int__Porta');
 
         nomeInteracao.textContent = ehRadio
             ? 'Rádio'
+            : recolherSubString(nome).replace(/[-_]+/g, ' ');
+
+        nomeInteracao.textContent = ehPorta
+            ? 'porta'
             : recolherSubString(nome).replace(/[-_]+/g, ' ');
 
         elementoInteracao.hidden = false;
