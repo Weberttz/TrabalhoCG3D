@@ -1,4 +1,5 @@
 import { ILUMINACAO_NC2A, obterObjetosMapa } from "./mapa.js";
+import { SALA_EXTERIOR_NC2A } from "./areaExternaNC2A.js";
 import { criarIluminacao, GLSL_ILUMINACAO } from "./iluminacao.js";
 import { criarDesenhadorGLB } from "./renderizadorGLB.js";
 import { Mesh } from "./mesh.js";
@@ -11,6 +12,7 @@ const caminhosTexturas = {
 };
 
 const ESCALA_V_RADIO = 15.9874773;
+const COR_CEU = [0.109, 0.169, 0.232];
 
 const UV_RADIO = {
   escala: [15.4639206, ESCALA_V_RADIO],
@@ -63,6 +65,7 @@ uniform bool uUsarMapaEmissivo;
 
 uniform bool uUsarTextura;
 uniform bool uUsarMapaEspecular;
+uniform bool uExterior;
 
 uniform vec3 uCor;
 uniform vec3 uCorAmbiente;
@@ -92,8 +95,16 @@ void main() {
       corEspecular *= texture(uMapaEspecular, vTextura).rgb;
     }
 
-    vec3 resultado = aplicarLuzes(vPosicaoMundo, normalize(vNormal), corDifusa,
-        corAmbiente, corEspecular, uBrilho, normalize(uPosicaoCamera - vPosicaoMundo));
+    vec3 normal = normalize(vNormal);
+    vec3 resultado;
+    if (uExterior) {
+        vec3 luzExterna = normalize(vec3(-0.44, 0.83, 0.34));
+        float incidencia = max(dot(normal, luzExterna), 0.0);
+        resultado = corDifusa * (0.52 + 0.48 * incidencia);
+    } else {
+        resultado = aplicarLuzes(vPosicaoMundo, normal, corDifusa,
+            corAmbiente, corEspecular, uBrilho, normalize(uPosicaoCamera - vPosicaoMundo));
+    }
 
     // Cor emissiva
     vec3 emissao = uCorEmissiva;
@@ -104,7 +115,12 @@ void main() {
 
     resultado += emissao;
 
-    corFinal = vec4(limitarAltasLuzes(resultado), 1.0);
+    vec3 cor = limitarAltasLuzes(resultado);
+    if (uExterior) {
+        float neblina = smoothstep(44.0, 128.0, distance(vPosicaoMundo, uPosicaoCamera));
+        cor = mix(cor, vec3(${COR_CEU.join(', ')}), neblina);
+    }
+    corFinal = vec4(cor, 1.0);
 }
 `;
 
@@ -332,6 +348,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
   const uniformeDeslocamentoUV = gl.getUniformLocation(programa, "uDeslocamentoUV");
   const uniformeMapaEmissivo = gl.getUniformLocation(programa, "uMapaEmissivo");
   const uniformeUsarMapaEmissivo = gl.getUniformLocation(programa, "uUsarMapaEmissivo");
+  const uniformeExterior = gl.getUniformLocation(programa, "uExterior");
   const cubo = new Mesh(gl, verticesCubo(), null, null);
 
   const malhasOBJ = {};
@@ -491,6 +508,10 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         gl.UNSIGNED_BYTE,
         imagem
       );
+      if (usarRepeticao) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      }
     };
 
     imagem.src = caminhoTextura;
@@ -588,14 +609,14 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
       }
 
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0.055, 0.09, 0.15, 1);
+      gl.clearColor(...COR_CEU, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const projecao = perspectiva(
         Math.PI / 4,
         canvas.width / canvas.height,
         0.1,
-        100
+        150
       );
 
       const meuJogador = jogadores.find(
@@ -639,6 +660,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         const partes = malhasOBJ[objeto.modelo];
         const matrizModelo = objeto.matrizModelo;
         const matrizFinal = multiplicar(camera, matrizModelo);
+        gl.uniform1i(uniformeExterior, objeto.sala === SALA_EXTERIOR_NC2A);
 
         const textura = texturasOBJ[objeto.modelo] ?? null;
 
@@ -717,6 +739,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         }
       }
 
+      gl.uniform1i(uniformeExterior, false);
       for (const jogador of jogadores) {
         // Não desenha nosso próprio corpo na câmera FPS.
         if (jogador.id === meuId) continue;

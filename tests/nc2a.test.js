@@ -9,10 +9,12 @@ import {
     obterAlvosPorta,
     obterObjetoInterativoProximo,
     obterObjetosMapa,
+    obterSalaEmPosicao,
     PREDIO_NC2A
 } from '../compartilhado/mapa.js';
 import { Jogo } from '../servidor/jogo.js';
-import { carregarColisoesOBJ } from '../servidor/colisaoOBJ.js';
+import { carregarColisoesOBJ, RAIO_JOGADOR } from '../servidor/colisaoOBJ.js';
+import { LIMITES_JOGAVEIS_NC2A, SALA_EXTERIOR_NC2A } from '../compartilhado/areaExternaNC2A.js';
 
 const EPSILON = 0.002;
 const jogo = new Jogo();
@@ -48,7 +50,9 @@ function sobrepoem(a, b) {
 }
 
 test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
-    const objetos = obterObjetosMapa().filter(objeto => objeto.modelo && objeto.sala !== 'nc2a' && !objeto.luz);
+    const objetos = obterObjetosMapa().filter(objeto =>
+        objeto.modelo && objeto.sala !== 'nc2a' && objeto.sala !== SALA_EXTERIOR_NC2A && !objeto.luz
+    );
     const modelos = new Map(jogo.modelosColisao);
 
     for (const modelo of new Set(objetos.map(objeto => objeto.modelo))) {
@@ -160,6 +164,37 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
     assert.deepEqual([...cores.values()], [4, 4, 4, 4]);
 });
 
+test('o perímetro invisível bloqueia os quatro lados e deixa a circulação externa livre', () => {
+    const { minX, maxX, minZ, maxZ } = LIMITES_JOGAVEIS_NC2A;
+    const bordas = [
+        [minX + 1, 25, -4, 0, 'x', minX + RAIO_JOGADOR],
+        [maxX - 1, 29, 4, 0, 'x', maxX - RAIO_JOGADOR],
+        [13, minZ + 1, 0, -4, 'z', minZ + RAIO_JOGADOR],
+        [11, maxZ - 1, 0, 4, 'z', maxZ - RAIO_JOGADOR]
+    ];
+
+    for (const [x, z, dx, dz, eixo, limite] of bordas) {
+        const jogador = { id: -1, x, y: 0, z };
+        assert.ok(jogo.podeOcupar(jogador, x, z));
+        assert.equal(jogo.podeOcupar(jogador, x + dx, z + dz), false);
+        jogo.movimentarComColisao(jogador, dx, dz);
+        assert.ok(Math.abs(jogador[eixo] - limite) <= 0.05 + EPSILON);
+        assert.ok(jogador.x >= minX + RAIO_JOGADOR && jogador.x <= maxX - RAIO_JOGADOR);
+        assert.ok(jogador.z >= minZ + RAIO_JOGADOR && jogador.z <= maxZ - RAIO_JOGADOR);
+        jogo.movimentarComColisao(jogador, -dx, -dz);
+        assert.ok(Math.abs(jogador[eixo] - limite) >= 4 - EPSILON);
+    }
+
+    const jogador = { id: -1, x: 3, y: 0, z: 13.4 };
+    jogo.movimentarComColisao(jogador, 0, 23.6);
+    assert.ok(Math.abs(jogador.z - 37) < EPSILON);
+    assert.equal(obterSalaEmPosicao('Andar00', jogador.x, jogador.z), SALA_EXTERIOR_NC2A);
+
+    const arvore = obterObjetosMapa().find(objeto => objeto.modelo === 'arvore-campus.obj' && objeto.solido);
+    assert.equal(jogo.podeOcupar(jogador, arvore.x, arvore.z), false);
+    assert.ok(jogo.podeOcupar(jogador, arvore.x + 1.25, arvore.z));
+});
+
 test('é possível atravessar os quatro corredores entre fileiras do auditório', () => {
     const porta = jogo.portas.get('Andar00__Sala002__Int__Porta.010');
     const jogador = { id: -1, x: porta.x, y: 0, z: 2.5 };
@@ -189,6 +224,35 @@ async function lerModeloComMateriais(nome) {
     const materiais = leitorMTL.parseMTL(await readFile(biblioteca, 'utf8'));
     return { ...modelo, biblioteca, materiais };
 }
+
+test('o gramado cobre os jardins e preserva o piso do NC2A e a rua', async () => {
+    const modelo = await lerModeloComMateriais('entorno-campus.obj');
+    const gramado = modelo.malhas.find(malha => malha.nomeObjeto === 'Gramado');
+    assert.equal(gramado.texturas.length * 3, gramado.posicoes.length * 2);
+    await readFile(new URL(modelo.materiais[gramado.material].diffuseMap, modelo.biblioteca));
+
+    const triangulos = [];
+    for (let i = 0; i < gramado.posicoes.length; i += 9) {
+        const p = gramado.posicoes;
+        triangulos.push([[p[i], p[i + 2]], [p[i + 3], p[i + 5]], [p[i + 6], p[i + 8]]]);
+    }
+    function temGrama(x, z) {
+        return triangulos.some(triangulo => {
+            const lados = triangulo.map(([ax, az], i) => {
+                const [bx, bz] = triangulo[(i + 1) % 3];
+                return (bx - ax) * (z - az) - (bz - az) * (x - ax);
+            });
+            return lados.every(lado => lado >= 0) || lados.every(lado => lado <= 0);
+        });
+    }
+
+    for (const ponto of [[-51, 15], [16, 16], [3, 30], [-74, 16], [17, 65], [56, -23]]) {
+        assert.ok(temGrama(...ponto), ponto);
+    }
+    for (const ponto of [[0, 0], [3, 18], [-25, 24], [3, 47], [81, 0]]) {
+        assert.equal(temGrama(...ponto), false, ponto);
+    }
+});
 
 test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fontes', async () => {
     const { luminarias, zonas } = ILUMINACAO_NC2A;

@@ -1,6 +1,7 @@
 import { gerarIluminacaoNC2A } from './iluminacaoNC2A.js';
 import { gerarMobiliarioSala } from './mobiliarioNC2A.js';
 import { MOBILIARIO_TERREO_NC2A } from './mobiliarioTerreoNC2A.js';
+import { OBJETOS_AREA_EXTERNA_NC2A, SALA_EXTERIOR_NC2A } from './areaExternaNC2A.js';
 
 const PISO_SUPERIOR = 4;
 
@@ -196,7 +197,7 @@ export function obterObjetosMapa() {
         }
     }
 
-    return [...objetos, ...ILUMINACAO_NC2A.luminarias];
+    return [...objetos, ...ILUMINACAO_NC2A.luminarias, ...OBJETOS_AREA_EXTERNA_NC2A];
 }
 
 // Determina a sala lógica do jogador em áreas
@@ -220,6 +221,10 @@ export function obterSalaEmPosicao(andar, x, z) {
         ) {
             return sala.nome;
         }
+    }
+
+    if (andar === 'Andar00' && (Math.abs(x) > 45 || Math.abs(z) > 12)) {
+        return SALA_EXTERIOR_NC2A;
     }
 
     return 'Corredor';
