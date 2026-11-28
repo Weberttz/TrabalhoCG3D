@@ -41,7 +41,8 @@ async function carregarModelos() {
 function obterNomeMissao(task) {
   const nomes = {
     task_lixo_sala002: "Recolher o lixo da Sala 002",
-    task_energia_1: "Restaurar a energia",
+    task_conserto_sala002: "Consertar o equipamento da Sala 002",
+    task_abrir_porta_02: "Destrancar a porta da Sala 002.002",
   };
 
   return (
@@ -125,11 +126,8 @@ async function iniciarJogo() {
     }
     // O servidor decide qual objeto foi acionado.
     enviarInteracao();
-
-    configurarDrop(() => {
-      enviarDrop();
-    });
   });
+  configurarDrop(enviarDrop);
 
   // T solicita a próxima música ao servidor.
   window.addEventListener('keydown', evento => {
@@ -240,7 +238,21 @@ async function iniciarJogo() {
       // Atualiza a lista de missões do HUD.
       hud.atualizarMissoes(minhasMissoes);
 
-      // Interação com os objetos
+      const taskEmProgresso = (estado?.tasks ?? []).find(
+        task =>
+          String(task.jogadorId) === String(meuId) &&
+          task.status === 'em_andamento' &&
+          task.estaCarregando === true
+      );
+
+      hud.atualizarProgressoTask(
+        taskEmProgresso
+          ? {
+              titulo: 'Consertando equipamento...',
+              progresso: taskEmProgresso.progresso
+            }
+          : null
+      );
       // Interação com os objetos
       const direcaoOlhar = {
         x: Math.sin(anguloHorizontal),
@@ -252,7 +264,12 @@ async function iniciarJogo() {
           String(jogador.id) === String(meuId)
       );
 
-      const itensServidor = (estado?.itens ?? []).map(item => ({
+      const itens = estado?.itens ?? [];
+      const jaSegurandoAlgo = itens.some(
+        item => String(item.seguradoPor) === String(meuId)
+      );
+
+      const itensServidor = jaSegurandoAlgo ? [] : itens.map(item => ({
         ...item,
         item: true,
         interativo: item.visivel && item.podePegar,

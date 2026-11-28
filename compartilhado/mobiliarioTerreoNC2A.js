@@ -90,33 +90,31 @@ function salaAula(esquerda, xProfessor, zProfessor, colunas, fileiras, mesa = {}
     ];
 }
 
+function itemMissao(nome, dx, dy, dz, cor) {
+    return { nome, dx, dy, dz, cor, ehBloco: true, tamanho: 0.1, item: true, podePegar: true, interativo: true };
+}
+
 const FILEIRAS_SALA = [7.47, 8.93, 10.42];
 
 export const MOBILIARIO_TERREO_NC2A = {
     Recepcao: [movel('sofa', 'sofa-recepcao.obj', 6.2, 8.27, -QUARTO_DE_VOLTA)],
-    CAIS: [movel('mesa_central', 'mesa-cais.obj', 33.5, -8.08)],
+    CAIS: [
+        movel('mesa_central', 'mesa-cais.obj', 33.5, -8.08),
+        movel('radio', 'radio.obj', 29.1, -7.57, Math.PI,
+            { nome: 'radio01', dy: 0.954, interativo: true })
+    ],
     Sala002: [
         ...salaAula(24, 26.92, 9.12, [28.48, 29.94], FILEIRAS_SALA,
             { nome: 'mesaEscritorio01', interativo: true }),
-        // As interações existentes ficam na mesa do professor e na lateral da sala.
         movel('computador', 'computador.obj', 26.95, 8.84, -QUARTO_DE_VOLTA,
             { nome: 'computadorSala002', dy: 0.79, solido: false }),
-        movel('radio', 'radio.obj', 26.92, 9.64, -QUARTO_DE_VOLTA,
-            { nome: 'radio01', dy: 0.964, interativo: true }),
+        movel('equipamento_quebrado', 'computador2.obj', 26.83, 9.77, -QUARTO_DE_VOLTA,
+            { nome: 'equipamentoQuebrado01', dy: 0.9623, escala: 0.32 }),
         movel('lixeira', 'lixeira.obj', 30.47, 11.34, 0,
             { nome: 'lixeira01', interativo: true }),
-        {
-            nome: 'blocoTeste01',
-            dx: 27.17,
-            dy: 0.2,
-            dz: 11.02,
-            ehBloco: true,
-            tamanho: 0.4,
-            cor: [0.9, 0.2, 0.2],
-            item: true,
-            podePegar: true,
-            interativo: true
-        }
+        itemMissao('lixo01', 25.67, 0.05, 6.4, [0.08, 0.08, 0.08]),
+        itemMissao('chave01', 27.22, 0.84, 8.53, [0.9, 0.2, 0.2]),
+        itemMissao('ferramenta01', 27.22, 0.84, 9.65, [0.1, 0.8, 0.25])
     ],
     'Sala002.001': salaAula(31, 33.98, 9.15, [35.59, 37.04], FILEIRAS_SALA),
     'Sala002.002': salaAula(38, 41.0, 9.16, [42.63, 44.07], FILEIRAS_SALA),
