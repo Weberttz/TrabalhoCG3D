@@ -60,8 +60,12 @@ export function criarIluminacao(gl, configuracao) {
         gl.texImage2D(gl.TEXTURE_2D, 0, interno, largura, altura, 0, formato, tipo, valores);
     }
 
+    // O shader lê as tabelas por linha, na ordem em que foram montadas na CPU.
+    const inverterY = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     criarTextura(3, gl.RGBA8UI, LARGURA, PROFUNDIDADE * 2, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, indices);
     criarTextura(4, gl.RGBA32F, larguraFontes, 2, gl.RGBA, gl.FLOAT, dados);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, inverterY);
     gl.activeTexture(gl.TEXTURE0);
 
     return {

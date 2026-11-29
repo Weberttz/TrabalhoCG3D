@@ -49,26 +49,6 @@ const TECLAS_SOLTAS = Object.freeze({
 const limitar = (valor, minimo, maximo) =>
     Math.max(minimo, Math.min(maximo, valor));
 
-function distanciaParaSegmento(px, pz, ax, az, bx, bz) {
-    const abx = bx - ax;
-    const abz = bz - az;
-    const comprimento2 = abx * abx + abz * abz;
-
-    if (comprimento2 === 0) {
-        return Math.hypot(px - ax, pz - az);
-    }
-
-    const t = limitar(
-        ((px - ax) * abx + (pz - az) * abz) / comprimento2,
-        0,
-        1
-    );
-
-    const projX = ax + t * abx;
-    const projZ = az + t * abz;
-
-    return Math.hypot(px - projX, pz - projZ);
-}
 export class Jogo {
     constructor() {
         this.jogadores = new Map();
@@ -101,29 +81,6 @@ export class Jogo {
         this.iluminacao = {
             energiaLigada : true,
         }
-
-        this.escadas = [
-            {
-                // Linha no térreo -> sobe para o 1º andar mantendo o X do jogador
-                andarOrigem: 'Andar00',
-                linha: {
-                    inicio: { x: -2.65, z: 4.63 },
-                    fim: { x: -9.05, z: 3.82 },
-                    largura: 0.6
-                },
-                destino: { x: null, xFallback: -9.05, y: 4.01, z: 0.5, andar: 'Andar01' }
-            },
-            {
-                // Linha no 1º andar -> desce para o térreo mantendo o X do jogador
-                andarOrigem: 'Andar01',
-                linha: {
-                    inicio: { x: -9.05, z: 3.82 },
-                    fim: { x: -2.65, z: 4.63 },
-                    largura: 0.6
-                },
-                destino: { x: null, xFallback: -2.65, y: 0, z: 0.5, andar: 'Andar00' }
-            }
-        ];
     }
 
     async inicializar() {
@@ -503,7 +460,6 @@ export class Jogo {
             anguloHorizontal: 0,
 
             possuiLanterna: false,
-            ultimoTeleporteEscadaEm: 0,
         };
 
         this.localizarJogador(jogador);
@@ -515,57 +471,6 @@ export class Jogo {
         );
 
         return jogador;
-    }
-
-    verificarEscadas(jogador, agora) {
-        if (agora - (jogador.ultimoTeleporteEscadaEm ?? 0) < 1200) {
-            return;
-        }
-
-        for (const escada of this.escadas) {
-            if (jogador.andar !== escada.andarOrigem) continue;
-
-            const { inicio, fim, largura } = escada.linha;
-            const distancia = distanciaParaSegmento(
-                jogador.x,
-                jogador.z,
-                inicio.x,
-                inicio.z,
-                fim.x,
-                fim.z
-            );
-
-            if (distancia <= largura) {
-                const candidato = {
-                    ...jogador,
-                    y: escada.destino.y,
-                    andar: escada.destino.andar
-                };
-
-                const tentativasX = [
-                    escada.destino.x ?? jogador.x,
-                    escada.destino.xFallback
-                ].filter(x => typeof x === 'number');
-
-                const destinoX = tentativasX.find(x =>
-                    this.podeOcupar(candidato, x, escada.destino.z)
-                );
-
-                if (destinoX !== undefined) {
-                    jogador.x = destinoX;
-                    jogador.y = escada.destino.y;
-                    jogador.z = escada.destino.z;
-                    jogador.andar = escada.destino.andar;
-                    jogador.anguloHorizontal = 0;
-                    jogador.ultimoTeleporteEscadaEm = agora;
-                } else {
-                    console.warn(
-                        `[ESCADA] Destino bloqueado em (${tentativasX[0]}, ${escada.destino.y}, ${escada.destino.z})`
-                    );
-                }
-                break;
-            }
-        }
     }
 
     removerJogador(id) {
