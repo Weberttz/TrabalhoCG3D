@@ -1,51 +1,97 @@
 import { TaskBase } from './TaskBase.js';
-import { STATUS_TASK } from '../../compartilhado/constantesTasks.js';
 
 export class TaskProximidade extends TaskBase {
   constructor(opcoes) {
-    super({ ...opcoes, tipo: 'conserto' });
+    super({
+      id: opcoes.id,
+      tipo: 'conserto',
+      titulo: opcoes.titulo ?? 'Consertar computadores'
+    });
+
     this.tempoNecessario = opcoes.tempoNecessario || 4.0;
-    this.nomeItemFerramenta = opcoes.nomeItemFerramenta ?? null;
-    this.andar = opcoes.andar ?? null;
-    this.estaCarregando = false;
+    this.ferramentasValidas = new Set(
+      opcoes.ferramentasValidas ?? []
+    );
+
+    this.alvos = (opcoes.alvos ?? []).map(alvo => ({
+      id: alvo.id,
+      nome: alvo.nome,
+      andar: alvo.andar ?? 'Andar00',
+      x: alvo.x,
+      z: alvo.z,
+      raioInteracao: alvo.raioInteracao ?? opcoes.raioInteracao ?? 2.0,
+      progresso: 0,
+      concluido: false
+    }));
+
+    // Mapeia jogadorId -> progresso do alvo em que ele está trabalhando agora
+    this.carregandoPorJogador = new Map();
   }
 
-  liberar() {
-    this.estaCarregando = false;
-    super.liberar();
-  }
+  atualizar(tempoDecorrido, jogadores = []) {
+    this.carregandoPorJogador.clear();
 
-  atualizar(tempoDecorrido, jogador) {
-    if (this.status !== STATUS_TASK.EM_ANDAMENTO) {
-      this.estaCarregando = false;
+    if (this.estaConcluida() || this.alvos.length === 0) {
       return;
     }
 
-    const temFerramenta =
-      !this.nomeItemFerramenta ||
-      jogador?.itemSegurado === this.nomeItemFerramenta;
+    for (const alvo of this.alvos) {
+      if (alvo.concluido) continue;
 
-    const perto = temFerramenta &&
-      (!this.andar || jogador?.andar === this.andar) &&
-      this.jogadorEstaNaArea(jogador);
+      const operadores = [];
 
-    if (perto) {
-      this.estaCarregando = true;
-      this.progresso = Math.min(1, this.progresso + tempoDecorrido / this.tempoNecessario);
+      for (const jogador of jogadores) {
+        const temFerramenta =
+          this.ferramentasValidas.size === 0 ||
+          this.ferramentasValidas.has(jogador.itemSegurado);
 
-      if (this.progresso >= 1) {
-        this.estaCarregando = false;
-        this.concluir();
+        if (!temFerramenta || jogador.andar !== alvo.andar) continue;
+
+        const distancia = Math.hypot(jogador.x - alvo.x, jogador.z - alvo.z);
+        if (distancia <= alvo.raioInteracao) {
+          operadores.push(jogador);
+        }
       }
-    } else {
-      this.estaCarregando = false;
+
+      if (operadores.length > 0) {
+        alvo.progresso = Math.min(
+          1,
+          alvo.progresso + (operadores.length * tempoDecorrido) / this.tempoNecessario
+        );
+
+        if (alvo.progresso >= 1) {
+          alvo.concluido = true;
+        } else {
+          for (const jogador of operadores) {
+            this.carregandoPorJogador.set(jogador.id, alvo.progresso);
+          }
+        }
+      }
+    }
+
+    const soma = this.alvos.reduce((total, alvo) => total + alvo.progresso, 0);
+    this.progresso = soma / this.alvos.length;
+
+    if (this.alvos.every(alvo => alvo.concluido)) {
+      this.concluir();
     }
   }
 
   serializar() {
     return {
       ...super.serializar(),
-      estaCarregando: this.estaCarregando
+      alvos: this.alvos.map(alvo => ({
+        id: alvo.id,
+        nome: alvo.nome,
+        progresso: Number(alvo.progresso.toFixed(2)),
+        concluido: alvo.concluido
+      })),
+      progressoPorJogador: Object.fromEntries(
+        [...this.carregandoPorJogador.entries()].map(([id, prog]) => [
+          id,
+          Number(prog.toFixed(2))
+        ])
+      )
     };
   }
 }

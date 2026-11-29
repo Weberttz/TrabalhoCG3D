@@ -112,7 +112,12 @@ function reuniaoCAIS() {
         movel('apoio_sudeste', 'mesa-apoio-lab.obj', 39.65, -4.72),
         movel('caneca', 'caneca.obj', 36.5, -8.32, 0, { dy: ALTURA_TAMPO, solido: false }),
         movel('radio', 'radio.obj', 29.1, -7.57, Math.PI,
-            { nome: 'radio01', dy: 0.954, interativo: true })
+            { nome: 'radio01', dy: 0.954, interativo: true }),
+            movel('radio', 'radio.obj', 29.1, -7.57, Math.PI,
+            { nome: 'radio01', dy: 0.954, interativo: true }),
+        itemMissao('ferramenta02', 28.31, 0.84, -11.35, [0.1, 0.8, 0.25]),
+        movel('equipamento_quebrado_02', 'computador2.obj', 44.31, -8.56, QUARTO_DE_VOLTA,
+            { nome: 'equipamentoQuebrado02', dy: 1.0, escala: 0.72, solido: false })
     ];
 }
 
@@ -134,7 +139,6 @@ export const MOBILIARIO_TERREO_NC2A = {
             { nome: 'equipamentoQuebrado01', dy: 1.178, escala: 0.72, solido: false }),
         movel('lixeira', 'lixeira.obj', 30.42, 4.93, 0,
             { nome: 'lixeira01', interativo: true }),
-        itemMissao('lixo01', 25.67, 0.05, 6.4, [0.08, 0.08, 0.08]),
         itemMissao('chave01', 27.22, 0.84, 8.53, [0.9, 0.2, 0.2]),
         itemMissao('ferramenta01', 27.22, 0.84, 9.65, [0.1, 0.8, 0.25])
     ],
@@ -181,6 +185,12 @@ export const MOBILIARIO_TERREO_NC2A = {
         ...mesaGrupo('grupo_nordeste', 17.63, -10.14),
         ...mesaGrupo('grupo_sudeste', 17.72, -6.52),
         ...mesaComPufes('mesa_redonda_norte', 12.39, -9.83),
-        ...mesaComPufes('mesa_redonda_sul', 12.51, -6.65)
+        ...mesaComPufes('mesa_redonda_sul', 12.51, -6.65),
+        ...mesaComPufes('mesa_redonda_norte', 12.39, -9.83),
+        ...mesaComPufes('mesa_redonda_sul', 12.51, -6.65),
+        movel('equipamento_quebrado_03', 'computador2.obj', 7.02, -9.83, Math.PI,
+            { nome: 'equipamentoQuebrado03', dy: 1.178, escala: 0.72, solido: false }),
+        movel('equipamento_quebrado_04', 'computador2.obj', 17.72, -6.52, 0,
+            { nome: 'equipamentoQuebrado04', dy: 1.178, escala: 0.72, solido: false })
     ]
 };

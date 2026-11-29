@@ -48,19 +48,17 @@ async function carregarModelos() {
 // Missões
 
 function obterNomeMissao(task) {
-  const nomes = {
-    task_lixo_sala002: "Recolher o lixo da Sala 002",
-    task_conserto_sala002: "Consertar o equipamento da Sala 002",
-    task_abrir_porta_02: "Destrancar a porta da Sala 002.002",
-  };
+  if (Array.isArray(task.alvos) && task.alvos.length > 0) {
+    const prontos = task.alvos.filter(a => a.concluido).length;
+    const base = task.titulo || "Consertar computadores";
+    return `${base} (${prontos}/${task.alvos.length})`;
+  }
 
   return (
-    nomes[task.id] ??
-    (task.nome && task.nome !== task.id
-      ? task.nome
-      : String(task.id)
-        .replace(/^task_/, "")
-        .replaceAll("_", " "))
+    task.titulo ||
+    String(task.id)
+      .replace(/^task_/, "")
+      .replaceAll("_", " ")
   );
 }
 
@@ -219,13 +217,13 @@ async function iniciarJogo() {
 
       // Missões do jogador
 
-      const minhasMissoes = (estado?.tasks ?? [])
-        .filter((task) => String(task.jogadorId) === String(meuId))
-        .map((task) => ({
-          id: task.id,
-          nome: obterNomeMissao(task),
-          concluida: task.concluida === true || task.status === "concluida",
-        }));
+      // Missões globais da equipe
+
+      const minhasMissoes = (estado?.tasks ?? []).map((task) => ({
+        id: task.id,
+        nome: obterNomeMissao(task),
+        concluida: task.concluida === true || task.status === "concluida",
+      }));
 
       // Alerta de missões
 
@@ -268,16 +266,16 @@ async function iniciarJogo() {
 
       const taskEmProgresso = (estado?.tasks ?? []).find(
         task =>
-          String(task.jogadorId) === String(meuId) &&
           task.status === 'em_andamento' &&
-          task.estaCarregando === true
+          task.progressoPorJogador &&
+          Object.hasOwn(task.progressoPorJogador, String(meuId))
       );
 
       hud.atualizarProgressoTask(
         taskEmProgresso
           ? {
-              titulo: 'Consertando equipamento...',
-              progresso: taskEmProgresso.progresso
+              titulo: 'Consertando computador...',
+              progresso: taskEmProgresso.progressoPorJogador[String(meuId)]
             }
           : null
       );

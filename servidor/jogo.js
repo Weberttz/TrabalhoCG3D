@@ -7,7 +7,6 @@ import { Predio } from '../compartilhado/estruturaPredio.js';
 import {MAPA,obterAlvosPorta,obterObjetoInterativoProximo,obterObjetosMapa,obterSalaEmPosicao} from '../compartilhado/mapa.js';
 import { catalogarNC2A } from '../compartilhado/classificadorNC2A.js';
 import { TaskProximidade } from './tasks/TaskProximidade.js';
-import { TaskJogarLixo } from './tasks/TaskJogarLixo.js';
 
 const MUSICAS_RADIO = [
     '/audios/Reflections.mp3',
@@ -259,51 +258,6 @@ export class Jogo {
             }
         }
 
-        const NOME_ITEM_LIXO = 'lixo01';
-        const destinoLixo = this.andar.salas.Sala002.objetos.lixeira01.posicao;
-
-        const taskLixo = new TaskJogarLixo({
-            id: 'task_lixo_sala002',
-            jogadorId: null,
-            nomeItemLixo: NOME_ITEM_LIXO,
-            x: destinoLixo.x,
-            z: destinoLixo.z
-        });
-        this.tasks.set(taskLixo.id, taskLixo);
-
-        // 1. Pegar o lixo atribui a missão ao jogador; soltar no chão desassocia
-        this.configurarEventosItem('Sala002', NOME_ITEM_LIXO, {
-            aoPegar: (item, jogador) => {
-                if (taskLixo.status === 'pendente') {
-                    taskLixo.atribuirPara(jogador);
-                }
-            },
-            aoSoltar: (item, jogador) => {
-                if (
-                    taskLixo.status === 'em_andamento' &&
-                    jogador &&
-                    taskLixo.jogadorId === jogador.id
-                ) {
-                    taskLixo.liberar();
-                }
-            }
-        });
-
-        // 2. Interagir com a lixeira portando o lixo conclui a missão e solta o bloco dentro dela
-        this.definirFuncaoInteracao('Sala002', 'lixeira01', (lixeira, jogador) => {
-            if (taskLixo.descartarLixo(jogador)) {
-                this.soltarItemJogador(
-                    jogador.id,
-                    {
-                        x: lixeira.posicao.x,
-                        y: lixeira.posicao.y + 0.35,
-                        z: lixeira.posicao.z
-                    },
-                    false // podePegar = false: fica visível dentro da lixeira e não pode ser pego novamente
-                );
-            }
-        });
-
         this.definirFuncaoInteracao(
             'CAIS',
             'radio01',
@@ -325,15 +279,20 @@ export class Jogo {
         );
 
         const NOME_FERRAMENTA = 'ferramenta01';
-        const alvoConserto = this.andar.salas.Sala002.objetos.equipamentoQuebrado01.posicao;
+        const alvosConserto = [
+            { id: 'pc_1', nome: 'Sala 5', sala: 'Sala002', obj: 'equipamentoQuebrado01' },
+            { id: 'pc_2', nome: 'CAIS', sala: 'CAIS', obj: 'equipamentoQuebrado02' },
+            { id: 'pc_3', nome: 'Google (Norte)', sala: 'Google', obj: 'equipamentoQuebrado03' },
+            { id: 'pc_4', nome: 'Google (Sul)', sala: 'Google', obj: 'equipamentoQuebrado04' },
+        ].map(({ id, nome, sala, obj }) => {
+            const pos = this.andar.salas[sala].objetos[obj].posicao;
+            return { id, nome, andar: 'Andar00', x: pos.x, z: pos.z };
+        });
 
         const taskConserto = new TaskProximidade({
-            id: 'task_conserto_sala002',
-            jogadorId: null,
-            nomeItemFerramenta: NOME_FERRAMENTA,
-            andar: this.andar.nome,
-            x: alvoConserto.x,
-            z: alvoConserto.z,
+            id: 'task_conserto_global',
+            ferramentasValidas: ['ferramenta01', 'ferramenta02'],
+            alvos: alvosConserto,
             raioInteracao: 2.0,
             tempoNecessario: 4.0
         });
@@ -438,12 +397,6 @@ export class Jogo {
     removerJogador(id) {
         this.soltarItemJogador(id);
         this.jogadores.delete(id);
-
-        for (const task of this.tasks.values()) {
-            if (task.jogadorId === id) {
-                task.liberar();
-            }
-        }
     }
 
     // Receber input do cliente
@@ -1039,19 +992,12 @@ export class Jogo {
             this.localizarJogador(jogador);
         }
 
-        // Tasks atualizam independentemente do WASD.
+        // Tasks globais atualizam para todos os jogadores.
+        const listaJogadores = [...this.jogadores.values()];
         for (const task of this.tasks.values()) {
-            const dono =
-                task.jogadorId !== null
-                    ? this.jogadores.get(task.jogadorId)
-                    : null;
-
-            task.atualizar(
-                tempoDecorrido,
-                dono
-            );
+            task.atualizar(tempoDecorrido, listaJogadores);
         }
-
+        
         this.passo++;
     }
 
