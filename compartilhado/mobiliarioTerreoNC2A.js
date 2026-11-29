@@ -98,8 +98,8 @@ function reuniaoCAIS() {
     return [
         movel('mesa_central', 'mesa-cais.obj', 33.5, -8.08),
         ...[30.1, 31.22, 32.34, 33.46, 34.58, 35.70].flatMap((x, i) => [
-            movel(`reuniao_${i}_norte`, 'cadeira.obj', x, -9.21, 0),
-            movel(`reuniao_${i}_sul`, 'cadeira.obj', x, -6.95, Math.PI)
+            movel(`reuniao_${i}_norte`, 'cadeira.obj', x, -9.21, Math.PI),
+            movel(`reuniao_${i}_sul`, 'cadeira.obj', x, -6.95, 0)
         ]),
         movel('armario_noroeste', 'armario-alto.obj', 25, -11.4),
         movel('armario_nordeste', 'armario-alto.obj', 39.55, -11.4),

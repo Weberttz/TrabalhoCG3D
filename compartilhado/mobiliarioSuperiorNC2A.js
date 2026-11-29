@@ -14,7 +14,7 @@ function cadeira(id, x, z, angulo, cor) {
         { corEstofado: CORES[cor % CORES.length] });
 }
 
-function pc(id, x, z, angulo, escala = 0.60, dy = TAMPO) {
+function pc(id, x, z, angulo, escala = 1, dy = TAMPO) {
     return movel(id, 'computador.obj', x, z, angulo, { dy, escala, solido: false });
 }
 
@@ -31,7 +31,7 @@ function bancadaDupla(id, x, z, lugares, escala = 1) {
         movel(id, 'bancada-dupla.obj', x, z, Q, { escala }),
         ...lugares.flatMap((dz, i) =>
             [-1, 1].flatMap(lado => [
-                pc(`${id}_pc_${i}_${lado}`, x + 0.26 * lado, z + dz, lado * Q, 0.48, TAMPO * escala),
+                pc(`${id}_pc_${i}_${lado}`, x + 0.26 * lado, z + dz, lado * Q, 1, TAMPO * escala),
                 gamer(`${id}_cadeira_${i}_${lado}`, x + 0.98 * lado, z + dz, -lado * Q)
             ]))
     ];
@@ -42,7 +42,7 @@ function bancadaPesquisa(id, x, z, lados) {
     return [
         movel(id, 'bancada-laboratorio.obj', x, z),
         ...[-1.5, 0, 1.5].flatMap((dx, i) => [
-            pc(`${id}_pc_${i}`, x + dx, z, anguloPC, 0.57),
+            pc(`${id}_pc_${i}`, x + dx, z, anguloPC),
             ...lados.map(lado => gamer(`${id}_cadeira_${i}_${lado}`, x + dx, z + 1.02 * lado,
                 lado > 0 ? Math.PI : 0))
         ])
@@ -56,7 +56,7 @@ function reuniaoVertical(id, x, z, modelo, genericas) {
         ...lugares.flatMap((dz, i) => [-1, 1].map(lado => {
             const nome = `${id}_cadeira_${i}_${lado}`;
             return genericas
-                ? cadeira(nome, x + lado * 1.08, z + dz, -lado * Q, i + (lado > 0 ? 2 : 0))
+                ? cadeira(nome, x + lado * 1.08, z + dz, -lado * Q + Math.PI, i + (lado > 0 ? 2 : 0))
                 : gamer(nome, x + lado * 1.08, z + dz, -lado * Q);
         }))
     ];
@@ -94,7 +94,7 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
     ],
     GesadPesquisa: [
         ...bancadaPesquisa('bancada_norte', -16.28, -11.21, [1]),
-        ...bancadaPesquisa('bancada_central', -16.11, -8.12, [-1, 1]),
+        ...bancadaPesquisa('bancada_central', -16.11, -8.12, [1]),
         ...posto('posto_sul_oeste', -17.74, -4.77, Math.PI),
         ...posto('posto_sul_leste', -15.55, -4.77, Math.PI),
         movel('sofa_norte', 'sofa-recepcao.obj', -11.81, -11.47, 0, { escala: 0.73 }),
@@ -113,10 +113,6 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
     Larces: [
         ...[-22.37, -19.04, -15.71].flatMap((x, i) =>
             bancadaDupla(`bancada_${i}`, x, 9.48, [-1.56, -0.52, 0.52, 1.56])),
-        movel('reuniao', 'mesa-reuniao.obj', -21.74, 5.79),
-        ...[[-0.48,-0.81,0],[0.48,-0.81,0],[-0.48,0.81,Math.PI],[0.48,0.81,Math.PI],
-            [-1.41,0,Q],[1.41,0,-Q]].map(([dx, dz, angulo], i) =>
-            gamer(`reuniao_cadeira_${i}`, -21.74 + dx, 5.79 + dz, angulo)),
         movel('tv', 'tv.obj', -23.77, 5.59, Q, { dy: 1.14 }),
         movel('armario', 'armario-alto.obj', -16.56, 4.65, 0),
         movel('lixeira', 'lixeira.obj', -10.78, 5.02),
@@ -127,7 +123,6 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
     ],
     Secretaria: [
         ...posto('principal', 3.73, 6.43),
-        movel('apoio', 'mesa-apoio-lab.obj', 2.38, 8.22, Q),
         ...posto('posto_oeste', 1.17, 10.03),
         ...posto('posto_leste', 4.65, 10.03),
         movel('armario', 'armario-alto.obj', 4.44, 4.63)
@@ -136,9 +131,8 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         movel('geladeira', 'geladeira.obj', 5.93, -9.22, Q),
         ...reuniaoVertical('mesa_grande', 12.48, -8.24, 'bancada-dupla.obj', true),
         movel('mesa_pequena', 'mesa-apoio-lab.obj', 14.13, -10.95, Q),
-        cadeira('mesa_pequena_cadeira_1', 13.34, -11.17, Q, 0),
-        cadeira('mesa_pequena_cadeira_2', 13.34, -10.47, Q, 2),
-        movel('filtro', 'filtro.obj', 14.50, -4.79, Math.PI)
+        cadeira('mesa_pequena_cadeira_1', 13.34, -11.17, Q + Math.PI, 0),
+        movel('filtro', 'filtro.obj', 14.50, -4.79, -Math.PI/2)
     ],
     Embrapii: [
         ...reuniaoVertical('mesa_oeste', 11.37, 8.75, 'bancada-dupla.obj', false),
