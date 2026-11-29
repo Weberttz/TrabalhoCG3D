@@ -381,6 +381,10 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
   const programa = criarPrograma(gl);
 
+  const uniformeLanternaLigada = gl.getUniformLocation(programa, "uLanternaLigada[0]");
+  const uniformePosicaoLanterna = gl.getUniformLocation(programa, "uPosicaoLanterna[0]");
+  const uniformeDirecaoLanterna = gl.getUniformLocation(programa, "uDirecaoLanterna[0]");
+
   // pega a localização dos atributos que serão usados pela Mesh p/ conectar os buffers de posição, uv e normais
   const localAtributos = {
     attribLocations: {
@@ -729,6 +733,33 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         olho[2] - Math.cos(anguloHorizontal) * cosVertical,
       ];
 
+      const lanternasLigadas = new Int32Array(2);
+      const posicoesLanterna = new Float32Array(6);
+      const direcoesLanterna = new Float32Array(6);
+
+      jogadores.slice(0, 2).forEach((jogador, i) => {
+        if (!jogador.possuiLanterna) return;
+        lanternasLigadas[i] = 1;
+
+        const ehLocal = String(jogador.id) === String(meuId);
+        const yaw = ehLocal ? anguloHorizontal : (jogador.anguloHorizontal ?? 0);
+        const pitch = ehLocal ? anguloVertical : 0;
+        const cosV = Math.cos(pitch);
+
+        posicoesLanterna.set(
+          [jogador.x, (jogador.y ?? 0) + ALTURA_CAMERA, jogador.z],
+          i * 3
+        );
+        direcoesLanterna.set(
+          [Math.sin(yaw) * cosV, Math.sin(pitch), -Math.cos(yaw) * cosV],
+          i * 3
+        );
+      });
+
+      gl.uniform1iv(uniformeLanternaLigada, lanternasLigadas);
+      gl.uniform3fv(uniformePosicaoLanterna, posicoesLanterna);
+      gl.uniform3fv(uniformeDirecaoLanterna, direcoesLanterna);
+
       const camera = multiplicar(projecao, olharPara(olho, alvo));
 
       const planos = planosCamera(camera);
@@ -896,11 +927,18 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
           );
 
           const matrizMVP = multiplicar(camera, matrizModelo);
+          const lanternas = {
+            ligadas: lanternasLigadas,
+            posicoes: posicoesLanterna,
+            direcoes: direcoesLanterna,
+          };
 
           desenhadorPersonagem.desenhar(
             matrizMVP,
             matrizModelo,
             matrizesJogador,
+            energiaLigada,
+            lanternas
           );
         } else {
           // Cubo original enquanto o GLB não estiver disponível.

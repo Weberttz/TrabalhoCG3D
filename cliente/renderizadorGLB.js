@@ -213,6 +213,26 @@ export function criarDesenhadorGLB(
         'uTextura'
     );
 
+    const uEnergiaLigada = gl.getUniformLocation(
+        programa,
+        'uEnergiaLigada'
+    );
+
+    const uLanternaLigada = gl.getUniformLocation(
+        programa,
+        'uLanternaLigada[0]'
+    );
+
+    const uPosicaoLanterna = gl.getUniformLocation(
+        programa,
+        'uPosicaoLanterna[0]'
+    );
+
+    const uDirecaoLanterna = gl.getUniformLocation(
+        programa,
+        'uDirecaoLanterna[0]'
+    );
+
     const texturas = new Map();
     const recursos = [];
 
@@ -632,7 +652,9 @@ export function criarDesenhadorGLB(
         desenhar(
             mvp,
             matrizModelo,
-            matrizesOssos
+            matrizesOssos,
+            energiaLigada = true,
+            lanternas = null
         ) {
             if (destruido) {
                 return;
@@ -682,6 +704,15 @@ export function criarDesenhadorGLB(
             gl.disable(gl.CULL_FACE);
 
             gl.useProgram(programa);
+
+            gl.useProgram(programa);
+            gl.uniform1i(uEnergiaLigada, energiaLigada ? 1 : 0);
+
+            if (lanternas) {
+                gl.uniform1iv(uLanternaLigada, lanternas.ligadas);
+                gl.uniform3fv(uPosicaoLanterna, lanternas.posicoes);
+                gl.uniform3fv(uDirecaoLanterna, lanternas.direcoes);
+            }
 
             gl.uniform1i(
                 uTextura,

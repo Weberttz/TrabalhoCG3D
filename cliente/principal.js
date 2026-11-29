@@ -3,7 +3,7 @@ import {
   obterObjetosMapa,
   obterObjetoInterativoProximo,
 } from "./mapa.js";
-import { lerTeclas, configurarInteracao, configurarDrop } from "./teclado.js";
+import { lerTeclas, configurarInteracao, configurarDrop, configurarLogPosicao } from "./teclado.js";
 import {
   configurarAtualizacaoEstado,
   enviarTeclas,
@@ -138,6 +138,30 @@ async function iniciarJogo() {
     enviarInteracao();
   });
   configurarDrop(enviarDrop);
+
+  configurarLogPosicao(() => {
+    const { meuId, estado } = obterSessao();
+    const meuJogador = (estado?.jogadores ?? []).find(
+      jogador => String(jogador.id) === String(meuId)
+    );
+
+    if (!meuJogador) {
+      console.warn('[POSIÇÃO] Jogador local ainda não sincronizado.');
+      return;
+    }
+
+    console.log(
+      `[POSIÇÃO] Andar: ${meuJogador.andar} | Sala: ${meuJogador.sala} | ` +
+      `x: ${meuJogador.x}, y: ${meuJogador.y}, z: ${meuJogador.z}`,
+      {
+        x: meuJogador.x,
+        y: meuJogador.y,
+        z: meuJogador.z,
+        andar: meuJogador.andar,
+        sala: meuJogador.sala
+      }
+    );
+  });
 
   // T solicita a próxima música ao servidor.
   window.addEventListener('keydown', evento => {
