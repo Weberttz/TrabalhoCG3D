@@ -379,7 +379,8 @@ async function iniciarJogo() {
         meuId,
         obterOrientacao(),
         estado?.itens ?? [],
-        estado?.portas ?? []
+        estado?.portas ?? [],
+        estado?.iluminacao,
       );
 
     } catch (erro) {

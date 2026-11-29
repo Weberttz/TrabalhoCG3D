@@ -13,15 +13,18 @@ const caminhosTexturas = {
 
 const ESCALA_V_RADIO = 15.9874773;
 const COR_CEU = [0.109, 0.169, 0.232];
-const MATERIAIS_EXTERIORES_NC2A = new Set(['CorBege', 'AzulejoBege', 'cinzaColuna']);
+const MATERIAIS_EXTERIORES_NC2A = new Set([
+  "CorBege",
+  "AzulejoBege",
+  "cinzaColuna",
+]);
 
 const UV_RADIO = {
   escala: [15.4639206, ESCALA_V_RADIO],
-  deslocamento: [
-    0.000523090363,
-    1 - ESCALA_V_RADIO - 0.000523090363
-  ]
+  deslocamento: [0.000523090363, 1 - ESCALA_V_RADIO - 0.000523090363],
 };
+
+const DIRECAO_SOL = [-0.44, 0.83, 0.34];
 
 const SHADER_VERTICE = `#version 300 es
 precision highp float;
@@ -77,6 +80,7 @@ uniform float uBrilho;
 uniform float uOpacidade;
 
 uniform vec3 uPosicaoCamera;
+uniform vec3 uDirecaoSol;
 
 out vec4 corFinal;
 
@@ -102,7 +106,7 @@ void main() {
     if (uOpacidade < 1.0 && !gl_FrontFacing) normal = -normal;
     vec3 resultado;
     if (uExterior) {
-        vec3 luzExterna = normalize(vec3(-0.44, 0.83, 0.34));
+        vec3 luzExterna = normalize(uDirecaoSol);
         float incidencia = max(dot(normal, luzExterna), 0.0);
         resultado = corDifusa * (0.52 + 0.48 * incidencia);
     } else {
@@ -122,7 +126,7 @@ void main() {
     vec3 cor = limitarAltasLuzes(resultado);
     if (uExterior) {
         float neblina = smoothstep(44.0, 128.0, distance(vPosicaoMundo, uPosicaoCamera));
-        cor = mix(cor, vec3(${COR_CEU.join(', ')}), neblina);
+        cor = mix(cor, vec3(${COR_CEU.join(", ")}), neblina);
     }
     float opacidade = uOpacidade;
     if (opacidade < 1.0) {
@@ -158,7 +162,7 @@ function criarPrograma(gl) {
   const shaderFragmento = compilarShader(
     gl,
     gl.FRAGMENT_SHADER,
-    SHADER_FRAGMENTO
+    SHADER_FRAGMENTO,
   );
 
   gl.attachShader(programa, shaderVertice);
@@ -224,20 +228,27 @@ function olharPara(olho, alvo) {
   const eixoY = produtoVetorial(eixoZ, eixoX);
 
   return new Float32Array([
-    eixoX[0], eixoY[0], eixoZ[0], 0,
-    eixoX[1], eixoY[1], eixoZ[1], 0,
-    eixoX[2], eixoY[2], eixoZ[2], 0,
+    eixoX[0],
+    eixoY[0],
+    eixoZ[0],
+    0,
+    eixoX[1],
+    eixoY[1],
+    eixoZ[1],
+    0,
+    eixoX[2],
+    eixoY[2],
+    eixoZ[2],
+    0,
     -produtoEscalar(eixoX, olho),
     -produtoEscalar(eixoY, olho),
-    -produtoEscalar(eixoZ, olho), 1,
+    -produtoEscalar(eixoZ, olho),
+    1,
   ]);
 }
 
 function translacao(x, y, z) {
-  return new Float32Array([
-    1, 0, 0, 0, 0, 1, 0, 0,
-    0, 0, 1, 0, x, y, z, 1,
-  ]);
+  return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]);
 }
 
 function rotacaoY(angulo, escala = 1) {
@@ -245,10 +256,22 @@ function rotacaoY(angulo, escala = 1) {
   const s = Math.sin(angulo) * escala;
 
   return new Float32Array([
-    c, 0, -s, 0,
-    0, escala, 0, 0,
-    s, 0, c, 0,
-    0, 0, 0, 1,
+    c,
+    0,
+    -s,
+    0,
+    0,
+    escala,
+    0,
+    0,
+    s,
+    0,
+    c,
+    0,
+    0,
+    0,
+    0,
+    1,
   ]);
 }
 
@@ -266,59 +289,85 @@ function esferaModelo(posicoes) {
 
   return {
     centro: minimo.map((valor, eixo) => (valor + maximo[eixo]) / 2),
-    raio: Math.hypot(...maximo.map((valor, eixo) => valor - minimo[eixo])) / 2
+    raio: Math.hypot(...maximo.map((valor, eixo) => valor - minimo[eixo])) / 2,
   };
 }
 
 function planosCamera(matriz) {
-  return [0, 1, 2].flatMap(eixo => [-1, 1].map(sinal => {
-    const x = matriz[3] + sinal * matriz[eixo];
-    const y = matriz[7] + sinal * matriz[4 + eixo];
-    const z = matriz[11] + sinal * matriz[8 + eixo];
-    const d = matriz[15] + sinal * matriz[12 + eixo];
-    const comprimento = Math.hypot(x, y, z);
-    return [x / comprimento, y / comprimento, z / comprimento, d / comprimento];
-  }));
+  return [0, 1, 2].flatMap((eixo) =>
+    [-1, 1].map((sinal) => {
+      const x = matriz[3] + sinal * matriz[eixo];
+      const y = matriz[7] + sinal * matriz[4 + eixo];
+      const z = matriz[11] + sinal * matriz[8 + eixo];
+      const d = matriz[15] + sinal * matriz[12 + eixo];
+      const comprimento = Math.hypot(x, y, z);
+      return [
+        x / comprimento,
+        y / comprimento,
+        z / comprimento,
+        d / comprimento,
+      ];
+    }),
+  );
 }
 
 function verticesCubo() {
   const pontos = [
-    [-0.4, -0.4, -0.4], [0.4, -0.4, -0.4],
-    [0.4, 0.4, -0.4], [-0.4, 0.4, -0.4],
-    [-0.4, -0.4, 0.4], [0.4, -0.4, 0.4],
-    [0.4, 0.4, 0.4], [-0.4, 0.4, 0.4],
+    [-0.4, -0.4, -0.4],
+    [0.4, -0.4, -0.4],
+    [0.4, 0.4, -0.4],
+    [-0.4, 0.4, -0.4],
+    [-0.4, -0.4, 0.4],
+    [0.4, -0.4, 0.4],
+    [0.4, 0.4, 0.4],
+    [-0.4, 0.4, 0.4],
   ];
 
   const faces = [
-    [0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7],
-    [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0],
+    [0, 1, 2, 3],
+    [5, 4, 7, 6],
+    [4, 0, 3, 7],
+    [1, 5, 6, 2],
+    [3, 2, 6, 7],
+    [4, 5, 1, 0],
   ];
 
   return new Float32Array(
     faces.flatMap(([a, b, c, d]) => [
-      ...pontos[a], ...pontos[b], ...pontos[c],
-      ...pontos[a], ...pontos[c], ...pontos[d],
-    ])
+      ...pontos[a],
+      ...pontos[b],
+      ...pontos[c],
+      ...pontos[a],
+      ...pontos[c],
+      ...pontos[d],
+    ]),
   );
 }
 
 // Mantemos uma única malha-base, reutilizada por todos os móveis.
 function modeloCaixa(x, y, z, largura, altura, profundidade) {
   return new Float32Array([
-    largura / 0.8, 0, 0, 0,
-    0, altura / 0.8, 0, 0,
-    0, 0, profundidade / 0.8, 0,
-    x, y, z, 1,
+    largura / 0.8,
+    0,
+    0,
+    0,
+    0,
+    altura / 0.8,
+    0,
+    0,
+    0,
+    0,
+    profundidade / 0.8,
+    0,
+    x,
+    y,
+    z,
+    1,
   ]);
 }
 
 function escalaUniforme(s) {
-  return new Float32Array([
-    s, 0, 0, 0,
-    0, s, 0, 0,
-    0, 0, s, 0,
-    0, 0, 0, 1,
-  ]);
+  return new Float32Array([s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1]);
 }
 
 export function criarRenderizador(canvas, modelos, personagemGLB = null) {
@@ -346,37 +395,55 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
   const uniformeUsarTextura = gl.getUniformLocation(programa, "uUsarTextura");
   const uniformePosicaoCamera = gl.getUniformLocation(
     programa,
-    "uPosicaoCamera"
+    "uPosicaoCamera",
   );
   const uniformeCorAmbiente = gl.getUniformLocation(programa, "uCorAmbiente");
   const uniformeCorEspecular = gl.getUniformLocation(programa, "uCorEspecular");
   const uniformeCorEmissiva = gl.getUniformLocation(programa, "uCorEmissiva");
   const uniformeBrilho = gl.getUniformLocation(programa, "uBrilho");
   const uniformeOpacidade = gl.getUniformLocation(programa, "uOpacidade");
-  const uniformeMapaEspecular = gl.getUniformLocation(programa, "uMapaEspecular");
-  const uniformeUsarMapaEspecular = gl.getUniformLocation(programa, "uUsarMapaEspecular");
+  const uniformeMapaEspecular = gl.getUniformLocation(
+    programa,
+    "uMapaEspecular",
+  );
+  const uniformeUsarMapaEspecular = gl.getUniformLocation(
+    programa,
+    "uUsarMapaEspecular",
+  );
   const uniformeEscalaUV = gl.getUniformLocation(programa, "uEscalaUV");
-  const uniformeDeslocamentoUV = gl.getUniformLocation(programa, "uDeslocamentoUV");
+  const uniformeDeslocamentoUV = gl.getUniformLocation(
+    programa,
+    "uDeslocamentoUV",
+  );
   const uniformeMapaEmissivo = gl.getUniformLocation(programa, "uMapaEmissivo");
-  const uniformeUsarMapaEmissivo = gl.getUniformLocation(programa, "uUsarMapaEmissivo");
+  const uniformeUsarMapaEmissivo = gl.getUniformLocation(
+    programa,
+    "uUsarMapaEmissivo",
+  );
   const uniformeExterior = gl.getUniformLocation(programa, "uExterior");
+  const uniformeEnergiaLigada = gl.getUniformLocation(
+    programa,
+    "uEnergiaLigada",
+  );
+  const uniformeDirecaoSol = gl.getUniformLocation(programa, "uDirecaoSol");
   const cubo = new Mesh(gl, verticesCubo(), null, null);
 
   const malhasOBJ = {};
 
   for (const [nome, modelo] of Object.entries(modelos)) {
-    malhasOBJ[nome] = modelo.malhas.map(malha => {
+    malhasOBJ[nome] = modelo.malhas.map((malha) => {
       const material = modelo.materiais?.[malha.material] ?? null;
       return {
         nomeObjeto: malha.nomeObjeto,
         malha: new Mesh(gl, malha.posicoes, malha.texturas, malha.normais),
         material,
-        exterior: nome === 'nc2a.obj' && MATERIAIS_EXTERIORES_NC2A.has(malha.material),
-        centroTransparente: material?.opacity < 1 ? esferaModelo(malha.posicoes).centro : null
+        exterior:
+          nome === "nc2a.obj" && MATERIAIS_EXTERIORES_NC2A.has(malha.material),
+        centroTransparente:
+          material?.opacity < 1 ? esferaModelo(malha.posicoes).centro : null,
       };
     });
   }
-
   // carrega as texturas associadas manualmente aos .objs
   const texturasOBJ = {};
 
@@ -386,16 +453,16 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
 
   const esferas = new Map(
     Object.entries(modelos)
-      .filter(([nome]) => nome !== 'nc2a.obj')
-      .map(([nome, modelo]) => [nome, esferaModelo(modelo.posicoes)])
+      .filter(([nome]) => nome !== "nc2a.obj")
+      .map(([nome, modelo]) => [nome, esferaModelo(modelo.posicoes)]),
   );
 
   const objetos = obterObjetosMapa()
-    .filter(objeto => !objeto.item && malhasOBJ[objeto.modelo])
-    .map(objeto => {
+    .filter((objeto) => !objeto.item && malhasOBJ[objeto.modelo])
+    .map((objeto) => {
       const matrizModelo = multiplicar(
         translacao(objeto.x, objeto.y, objeto.z),
-        rotacaoY(objeto.rotacaoY ?? 0, objeto.escala ?? 1)
+        rotacaoY(objeto.rotacaoY ?? 0, objeto.escala ?? 1),
       );
 
       const esfera = esferas.get(objeto.modelo);
@@ -408,9 +475,9 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         centro: [
           matrizModelo[0] * x + matrizModelo[8] * z + objeto.x,
           matrizModelo[5] * y + objeto.y,
-          matrizModelo[2] * x + matrizModelo[10] * z + objeto.z
+          matrizModelo[2] * x + matrizModelo[10] * z + objeto.z,
         ],
-        raio: esfera.raio * (objeto.escala ?? 1)
+        raio: esfera.raio * (objeto.escala ?? 1),
       };
     });
 
@@ -419,6 +486,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
 
   const iluminacao = criarIluminacao(gl, ILUMINACAO_NC2A);
   iluminacao.configurarPrograma(programa);
+  gl.uniform3fv(uniformeDirecaoSol, DIRECAO_SOL);
 
   function desenharMalha(
     malha,
@@ -431,14 +499,11 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
     corAmbiente = material?.ambient ?? cor,
     exterior = false,
   ) {
-    gl.uniform2fv(
-      uniformeEscalaUV,
-      transformacaoUV?.escala ?? [1, 1]
-    );
+    gl.uniform2fv(uniformeEscalaUV, transformacaoUV?.escala ?? [1, 1]);
 
     gl.uniform2fv(
       uniformeDeslocamentoUV,
-      transformacaoUV?.deslocamento ?? [0, 0]
+      transformacaoUV?.deslocamento ?? [0, 0],
     );
 
     gl.uniformMatrix4fv(uniformeMatriz, false, matrizFinal);
@@ -467,24 +532,20 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
 
     gl.uniform1i(
       uniformeUsarMapaEspecular,
-      mapaEspecular != null && malha.texCoordBuffer != null
+      mapaEspecular != null && malha.texCoordBuffer != null,
     );
 
     const mapaEmissivo = material?.emissiveMap ?? null;
 
     gl.activeTexture(gl.TEXTURE2);
 
-    gl.bindTexture(
-      gl.TEXTURE_2D,
-      mapaEmissivo
-    );
+    gl.bindTexture(gl.TEXTURE_2D, mapaEmissivo);
 
     gl.uniform1i(uniformeMapaEmissivo, 2);
 
     gl.uniform1i(
       uniformeUsarMapaEmissivo,
-      mapaEmissivo != null &&
-      malha.texCoordBuffer != null
+      mapaEmissivo != null && malha.texCoordBuffer != null,
     );
 
     malha.desenhar(localAtributos);
@@ -495,19 +556,19 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
 
     gl.bindTexture(gl.TEXTURE_2D, textura);
 
-    const usarRepeticao = repetir ||
-      String(caminhoTextura).includes("radio_textura.jpg");
+    const usarRepeticao =
+      repetir || String(caminhoTextura).includes("radio_textura.jpg");
 
     gl.texParameteri(
       gl.TEXTURE_2D,
       gl.TEXTURE_WRAP_S,
-      usarRepeticao ? gl.REPEAT : gl.CLAMP_TO_EDGE
+      usarRepeticao ? gl.REPEAT : gl.CLAMP_TO_EDGE,
     );
 
     gl.texParameteri(
       gl.TEXTURE_2D,
       gl.TEXTURE_WRAP_T,
-      usarRepeticao ? gl.REPEAT : gl.CLAMP_TO_EDGE
+      usarRepeticao ? gl.REPEAT : gl.CLAMP_TO_EDGE,
     );
 
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -525,11 +586,15 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         gl.RGBA,
         gl.RGBA,
         gl.UNSIGNED_BYTE,
-        imagem
+        imagem,
       );
       if (usarRepeticao) {
         gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(
+          gl.TEXTURE_2D,
+          gl.TEXTURE_MIN_FILTER,
+          gl.LINEAR_MIPMAP_LINEAR,
+        );
       }
     };
 
@@ -546,10 +611,10 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
     const cacheTexturas = new Map();
 
     const propriedades = [
-      ['diffuseMap', 'uvTransform'],
-      ['specularMap', 'specularUVTransform'],
-      ['emissiveMap', 'emissiveUVTransform'],
-      ['normalMap', 'normalUVTransform']
+      ["diffuseMap", "uvTransform"],
+      ["specularMap", "specularUVTransform"],
+      ["emissiveMap", "emissiveUVTransform"],
+      ["normalMap", "normalUVTransform"],
     ];
 
     for (const material of Object.values(modelo.materiais ?? {})) {
@@ -560,19 +625,12 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
 
         const repetir = material[campoUV] != null;
 
-        const caminhoTextura = new URL(
-          `../texturas/${arquivo}`,
-          caminhoMTL
-        );
+        const caminhoTextura = new URL(`../texturas/${arquivo}`, caminhoMTL);
 
         const chave = `${caminhoTextura.href}:${repetir}`;
 
         if (!cacheTexturas.has(chave)) {
-          const textura = carregarTextura(
-            gl,
-            caminhoTextura.href,
-            repetir
-          );
+          const textura = carregarTextura(gl, caminhoTextura.href, repetir);
 
           cacheTexturas.set(chave, textura);
         }
@@ -581,7 +639,6 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
       }
     }
   }
-
 
   for (const modelo of Object.values(modelos)) {
     carregarTexturasMateriais(gl, modelo);
@@ -604,7 +661,18 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
       matrizesOssosPorJogador.delete(String(id));
     },
 
-    desenhar(jogadores, meuId, orientacao, itens = [], portas = []) {
+    desenhar(
+      jogadores,
+      meuId,
+      orientacao,
+      itens = [],
+      portas = [],
+      estadoEnergia = {},
+    ) {
+      const energiaLigada = estadoEnergia.energiaLigada ?? true;
+      gl.useProgram(programa);
+      gl.uniform1i(uniformeEnergiaLigada, energiaLigada ? 1 : 0);
+
       const escalaTela = Math.min(window.devicePixelRatio || 1, 2);
       const largura = Math.floor(canvas.clientWidth * escalaTela);
       const altura = Math.floor(canvas.clientHeight * escalaTela);
@@ -613,14 +681,12 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
 
       const deltaPortas = Math.min(
         (agoraPortas - ultimoQuadroPortas) / 1000,
-        0.05
+        0.05,
       );
 
       ultimoQuadroPortas = agoraPortas;
 
-      const portasPorNome = new Map(
-        portas.map(porta => [porta.nome, porta])
-      );
+      const portasPorNome = new Map(portas.map((porta) => [porta.nome, porta]));
       const matrizesPortas = new Map();
 
       if (canvas.width !== largura || canvas.height !== altura) {
@@ -636,19 +702,15 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         Math.PI / 4,
         canvas.width / canvas.height,
         0.1,
-        150
+        150,
       );
 
       const meuJogador = jogadores.find(
-        (jogador) => String(jogador.id) === String(meuId)
+        (jogador) => String(jogador.id) === String(meuId),
       );
 
       const olho = meuJogador
-        ? [
-          meuJogador.x,
-          (meuJogador.y ?? 0) + ALTURA_CAMERA,
-          meuJogador.z
-        ]
+        ? [meuJogador.x, (meuJogador.y ?? 0) + ALTURA_CAMERA, meuJogador.z]
         : [0, 2, 3];
 
       const { anguloHorizontal, anguloVertical } = orientacao;
@@ -669,9 +731,28 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
       const planos = planosCamera(camera);
       const transparentes = [];
 
-      function desenharParte(parte, mvp, modelo, cor, textura, uv, ambiente, exterior = parte.exterior) {
+      function desenharParte(
+        parte,
+        mvp,
+        modelo,
+        cor,
+        textura,
+        uv,
+        ambiente,
+        exterior = parte.exterior,
+      ) {
         if (!parte.centroTransparente) {
-          desenharMalha(parte.malha, mvp, modelo, cor, textura, parte.material, uv, ambiente, exterior);
+          desenharMalha(
+            parte.malha,
+            mvp,
+            modelo,
+            cor,
+            textura,
+            parte.material,
+            uv,
+            ambiente,
+            exterior,
+          );
           return;
         }
 
@@ -680,7 +761,17 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         const profundidade = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
         transparentes.push({
           profundidade,
-          parametros: [parte.malha, mvp, modelo, cor, textura, parte.material, uv, ambiente, exterior]
+          parametros: [
+            parte.malha,
+            mvp,
+            modelo,
+            cor,
+            textura,
+            parte.material,
+            uv,
+            ambiente,
+            exterior,
+          ],
         });
       }
 
@@ -688,7 +779,11 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         // Evita enviar malhas de mobília fora do campo de visão à GPU.
         if (objeto.centro) {
           const [x, y, z] = objeto.centro;
-          if (planos.some(([a, b, c, d]) => a * x + b * y + c * z + d < -objeto.raio)) {
+          if (
+            planos.some(
+              ([a, b, c, d]) => a * x + b * y + c * z + d < -objeto.raio,
+            )
+          ) {
             continue;
           }
         }
@@ -706,29 +801,29 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
           const material = parte.material;
 
           const texturaMaterial = material?.diffuseMap || textura;
-          const corEstofado = material?.nome.startsWith('tecido_') ? objeto.corEstofado : null;
+          const corEstofado = material?.nome.startsWith("tecido_")
+            ? objeto.corEstofado
+            : null;
           const corMaterial = corEstofado ?? material?.diffuse ?? cor;
 
           // Portas são partes individuais do nc2a.obj.
-          const porta = objeto.modelo === 'nc2a.obj'
-            ? portasPorNome.get(parte.nomeObjeto)
-            : null;
+          const porta =
+            objeto.modelo === "nc2a.obj"
+              ? portasPorNome.get(parte.nomeObjeto)
+              : null;
 
           if (porta && !matrizesPortas.has(porta.nome)) {
-            const anguloAtual =
-              angulosPortas.get(porta.nome) ?? 0;
+            const anguloAtual = angulosPortas.get(porta.nome) ?? 0;
 
-            const anguloAlvo = porta.aberta
-              ? porta.sentido * Math.PI / 2
-              : 0;
+            const anguloAlvo = porta.aberta ? (porta.sentido * Math.PI) / 2 : 0;
 
             // Animação gradual, aproximadamente 0,5 segundo.
             const diferenca = anguloAlvo - anguloAtual;
             const passoMaximo = Math.PI * deltaPortas;
 
-            const novoAngulo = anguloAtual +
-              Math.sign(diferenca) *
-              Math.min(Math.abs(diferenca), passoMaximo);
+            const novoAngulo =
+              anguloAtual +
+              Math.sign(diferenca) * Math.min(Math.abs(diferenca), passoMaximo);
 
             angulosPortas.set(porta.nome, novoAngulo);
 
@@ -737,24 +832,25 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
               translacao(porta.pivoX, 0, porta.pivoZ),
               multiplicar(
                 rotacaoY(novoAngulo),
-                translacao(-porta.pivoX, 0, -porta.pivoZ)
-              )
+                translacao(-porta.pivoX, 0, -porta.pivoZ),
+              ),
             );
 
             const modelo = multiplicar(matrizModelo, matrizPorta);
-            matrizesPortas.set(porta.nome, { modelo, mvp: multiplicar(camera, modelo) });
+            matrizesPortas.set(porta.nome, {
+              modelo,
+              mvp: multiplicar(camera, modelo),
+            });
           }
 
           const matrizes = porta ? matrizesPortas.get(porta.nome) : null;
 
           const transformacaoUV =
             material?.uvTransform ??
-            (
-              objeto.modelo === 'radio.obj' ||
-                objeto.modelo === 'computador2.obj'
-                ? UV_RADIO
-                : null
-            );
+            (objeto.modelo === "radio.obj" ||
+            objeto.modelo === "computador2.obj"
+              ? UV_RADIO
+              : null);
 
           desenharParte(
             parte,
@@ -764,7 +860,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
             texturaMaterial,
             transformacaoUV,
             corEstofado ?? material?.ambient ?? corMaterial,
-            exterior || parte.exterior
+            exterior || parte.exterior,
           );
         }
       }
@@ -784,7 +880,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
           const posicao = translacao(
             jogador.x,
             (jogador.y ?? 0) + desenhadorPersonagem.deslocamentoSolo * escala,
-            jogador.z
+            jogador.z,
           );
 
           // subtrai de 180º o angulo e ajusta renderização frontal do personagem
@@ -792,7 +888,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
 
           const matrizModelo = multiplicar(
             posicao,
-            multiplicar(rotacao, escalaUniforme(escala))
+            multiplicar(rotacao, escalaUniforme(escala)),
           );
 
           const matrizMVP = multiplicar(camera, matrizModelo);
@@ -800,7 +896,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
           desenhadorPersonagem.desenhar(
             matrizMVP,
             matrizModelo,
-            matrizesJogador
+            matrizesJogador,
           );
         } else {
           // Cubo original enquanto o GLB não estiver disponível.
@@ -814,7 +910,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
             multiplicar(camera, matrizModelo),
             matrizModelo,
             cor,
-            null
+            null,
           );
         }
       }
@@ -826,7 +922,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
           const escala = (item.tamanho ?? 0.8) / 0.8;
           const matrizModelo = multiplicar(
             translacao(item.x, item.y, item.z),
-            escalaUniforme(escala)
+            escalaUniforme(escala),
           );
           const matrizFinal = multiplicar(camera, matrizModelo);
 
@@ -835,7 +931,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
             matrizFinal,
             matrizModelo,
             item.cor ?? [0.9, 0.2, 0.2],
-            null
+            null,
           );
         } else if (item.modelo && malhasOBJ[item.modelo]) {
           const matrizModelo = translacao(item.x, item.y, item.z);
@@ -848,8 +944,9 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
               parte,
               matrizFinal,
               matrizModelo,
-              material?.diffuse || (textura ? [1, 1, 1] : (item.cor ?? [0.7, 0.7, 0.7])),
-              material?.diffuseMap || textura
+              material?.diffuse ||
+                (textura ? [1, 1, 1] : (item.cor ?? [0.7, 0.7, 0.7])),
+              material?.diffuseMap || textura,
             );
           }
         }
@@ -859,9 +956,15 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
       if (transparentes.length > 0) {
         transparentes.sort((a, b) => b.profundidade - a.profundidade);
         gl.enable(gl.BLEND);
-        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(
+          gl.SRC_ALPHA,
+          gl.ONE_MINUS_SRC_ALPHA,
+          gl.ONE,
+          gl.ONE_MINUS_SRC_ALPHA,
+        );
         gl.depthMask(false);
-        for (const { parametros } of transparentes) desenharMalha(...parametros);
+        for (const { parametros } of transparentes)
+          desenharMalha(...parametros);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }

@@ -461,7 +461,7 @@ export class Jogo {
             andar: 'Andar00',
             sala: 'nc2a',
 
-            comLanterna: false,
+            possuiLanterna: false,
         };
 
         this.jogadores.set(jogador.id, jogador);
@@ -1107,7 +1107,7 @@ export class Jogo {
                     : { w: false, a: false, s: false, d: false },
 
                 anguloHorizontal: jogador.anguloHorizontal,
-                comLanterna : jogador.comLanterna,
+                possuiLanterna : jogador.possuiLanterna,
             })),
 
             tasks: [
@@ -1172,5 +1172,12 @@ export class Jogo {
 
     definirEnergia(ligada){
         this.iluminacao.energiaLigada = Boolean(ligada);
+    }
+
+    definirLanterna(jogadorId, possuiLanterna){
+        const jogador = this.jogadores.get(jogadorId)
+
+        jogador.possuiLanterna = Boolean(possuiLanterna)
+        return true;
     }
 }

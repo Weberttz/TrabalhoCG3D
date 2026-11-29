@@ -77,9 +77,14 @@ export const GLSL_ILUMINACAO = `
 uniform highp usampler2D uIndicesLuzes;
 uniform highp sampler2D uDadosLuzes;
 
+uniform bool uEnergiaLigada;
+
 vec3 aplicarLuzes(vec3 posicao, vec3 normal, vec3 difusa, vec3 ambiente,
                   vec3 especular, float brilho, vec3 paraCamera) {
-    vec3 resultado = 0.29 * ambiente + 0.09 * max(normal.y, 0.0) * difusa;
+    
+    float fatorLuzAmbiente = uEnergiaLigada ? 1.0 : 0.1;
+    vec3 resultado = fatorLuzAmbiente *  (0.29 * ambiente + 0.09 * max(normal.y, 0.0) * difusa);
+    if(!uEnergiaLigada) return resultado;
 
     // A face que olha para dentro usa as fontes do lado interno da parede.
     vec3 amostra = posicao + normal * 0.13;
