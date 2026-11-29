@@ -8,6 +8,12 @@ export function configurarInteracao(callback) {
   aoPressionarInteragir = callback;
 }
 
+let aoPressionarPosicao = null;
+
+export function configurarLogPosicao(callback) {
+  aoPressionarPosicao = callback;
+}
+
 let aoPressionarDrop = null;
 
 export function configurarDrop(callback) {
@@ -25,6 +31,13 @@ for (const [nomeEvento, pressionada] of [['keydown', true], ['keyup', false]]) {
     if (evento.code === 'KeyG') {
       if (pressionada && !evento.repeat && aoPressionarDrop) {
         aoPressionarDrop();
+      }
+      evento.preventDefault();
+      return;
+    }
+    if (evento.code === 'KeyP') {
+      if (pressionada && !evento.repeat && aoPressionarPosicao) {
+        aoPressionarPosicao();
       }
       evento.preventDefault();
       return;

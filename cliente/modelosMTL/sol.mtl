@@ -1,0 +1,13 @@
+# Blender 5.3.0 MTL File: 'None'
+# www.blender.org
+
+newmtl Material_0
+Ns 39.999996
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 0.950000 0.780000
+Ke 4.000000 3.400000 2.200000
+Ni 1.500000
+d 1.000000
+illum 2
+
+map_Kd textura-sol.jpg

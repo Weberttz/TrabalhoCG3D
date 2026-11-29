@@ -77,9 +77,41 @@ export const GLSL_ILUMINACAO = `
 uniform highp usampler2D uIndicesLuzes;
 uniform highp sampler2D uDadosLuzes;
 
+uniform bool uEnergiaLigada;
+uniform bool uLanternaLigada[2];
+uniform vec3 uPosicaoLanterna[2];
+uniform vec3 uDirecaoLanterna[2];
+
 vec3 aplicarLuzes(vec3 posicao, vec3 normal, vec3 difusa, vec3 ambiente,
                   vec3 especular, float brilho, vec3 paraCamera) {
-    vec3 resultado = 0.29 * ambiente + 0.09 * max(normal.y, 0.0) * difusa;
+    
+    float fatorLuzAmbiente = uEnergiaLigada ? 1.0 : 0.1;
+    vec3 resultado = fatorLuzAmbiente * (0.29 * ambiente + 0.09 * max(normal.y, 0.0) * difusa);
+
+    for (int j = 0; j < 2; ++j) {
+        if (!uLanternaLigada[j]) continue;
+
+        vec3 deltaL = uPosicaoLanterna[j] - posicao;
+        float dist2L = dot(deltaL, deltaL);
+        float alcanceL = 14.0;
+        if (dist2L >= alcanceL * alcanceL) continue;
+
+        vec3 paraLanterna = deltaL * inversesqrt(max(dist2L, 0.001));
+        float alinhamento = dot(-paraLanterna, normalize(uDirecaoLanterna[j]));
+        float cone = smoothstep(0.84, 0.96, alinhamento);
+        if (cone <= 0.0) continue;
+
+        float quedaL = 1.0 - dist2L / (alcanceL * alcanceL);
+        float intensidadeL = 1.85 * cone * quedaL * quedaL / (1.0 + 0.12 * dist2L);
+        float incidenciaL = max(dot(normal, paraLanterna), 0.0);
+        vec3 meioL = normalize(paraLanterna + paraCamera);
+        float reflexoL = pow(max(dot(normal, meioL), 0.0), clamp(brilho, 8.0, 96.0));
+
+        resultado += vec3(1.0, 0.96, 0.88) * intensidadeL *
+            (difusa * incidenciaL + 0.08 * ambiente + 0.12 * especular * reflexoL * incidenciaL);
+    }
+
+    if (!uEnergiaLigada) return resultado;
 
     // A face que olha para dentro usa as fontes do lado interno da parede.
     vec3 amostra = posicao + normal * 0.13;
