@@ -1,5 +1,5 @@
 const ARQUIVOS = {
-    passo: '/audios/passos.mp3',
+    passo: '/audios/passos2.mp3',
     porta: '/audios/abrir-porta.mp3'
 };
 
@@ -127,7 +127,7 @@ export function criarEfeitosSonoros() {
             const duracao = passo ? DURACAO_AMOSTRA : buffer.duration;
             const agora = contexto.currentTime;
             const ganho = contexto.createGain();
-            const intensidade = volume * (passo ? 0.42 : 0.32);
+            const intensidade = volume * (passo ? 0.52 : 0.32);
             ganho.gain.setValueAtTime(0, agora);
             ganho.gain.linearRampToValueAtTime(intensidade, agora + 0.008);
             ganho.gain.setValueAtTime(intensidade, agora + duracao - 0.024);
