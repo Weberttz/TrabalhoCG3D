@@ -12,11 +12,12 @@ const caminhosTexturas = {
 };
 
 const ESCALA_V_RADIO = 15.9874773;
-const COR_CEU = [0.109, 0.169, 0.232];
+const COR_CEU = [0.35, 0.50, 0.65];
 const MATERIAIS_EXTERIORES_NC2A = new Set([
   "CorBege",
   "AzulejoBege",
   "cinzaColuna",
+  "CorExterna",
 ]);
 
 const UV_RADIO = {
@@ -24,7 +25,7 @@ const UV_RADIO = {
   deslocamento: [0.000523090363, 1 - ESCALA_V_RADIO - 0.000523090363],
 };
 
-const DIRECAO_SOL = [-0.44, 0.83, 0.34];
+const DIRECAO_SOL = [0.758, 0.650, 0.487];
 
 const SHADER_VERTICE = `#version 300 es
 precision highp float;
@@ -108,7 +109,7 @@ void main() {
     if (uExterior) {
         vec3 luzExterna = normalize(uDirecaoSol);
         float incidencia = max(dot(normal, luzExterna), 0.0);
-        resultado = corDifusa * (0.52 + 0.48 * incidencia);
+        resultado = corDifusa * (0.25 + 0.75 * incidencia);
     } else {
         resultado = aplicarLuzes(vPosicaoMundo, normal, corDifusa,
             corAmbiente, corEspecular, uBrilho, paraCamera);
@@ -125,7 +126,7 @@ void main() {
 
     vec3 cor = limitarAltasLuzes(resultado);
     if (uExterior) {
-        float neblina = smoothstep(44.0, 128.0, distance(vPosicaoMundo, uPosicaoCamera));
+        float neblina = smoothstep(100.0, 220.0, distance(vPosicaoMundo, uPosicaoCamera)) * 0.5;
         cor = mix(cor, vec3(${COR_CEU.join(", ")}), neblina);
     }
     float opacidade = uOpacidade;
@@ -433,6 +434,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
   for (const [nome, modelo] of Object.entries(modelos)) {
     malhasOBJ[nome] = modelo.malhas.map((malha) => {
       const material = modelo.materiais?.[malha.material] ?? null;
+      
       return {
         nomeObjeto: malha.nomeObjeto,
         malha: new Mesh(gl, malha.posicoes, malha.texturas, malha.normais),
