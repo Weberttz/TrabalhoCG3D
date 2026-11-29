@@ -2,17 +2,14 @@
 # www.blender.org
 
 newmtl CorBege
-Ka 0.87 0.76 0.63
-Kd 0.91 0.80 0.66
-Ks 0.05 0.05 0.05
-Ns 24
-
-newmtl AzulejoBege
-Ka 0.87 0.76 0.63
-Kd 0.91 0.80 0.66
-Ks 0.08 0.08 0.08
-Ns 36
-map_Kd -s 1 1 ../texturas/parede_azulejo_branco.jpg
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.896270 0.783538 0.407240
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
 
 newmtl CorExterna
 Ns 250.000000
@@ -22,7 +19,17 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd -s 1 1 ../texturas/parede_azulejo_branco.jpg
+map_Kd texturas/parede_azulejo_branco.jpg
+
+newmtl CorVerde
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.048172 0.107023 0.027321
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
 
 newmtl Materiais.003
 Ns 250.000000
@@ -32,7 +39,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd -s 1 1 ../texturas/telha_nc2a.webp
+map_Kd texturas/telha_nc2a.webp
 
 newmtl Materiais.006
 Ns 250.000000
@@ -62,7 +69,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/placa_nc2a.jpeg
+map_Kd texturas/placa_nc2a.jpeg
 
 newmtl Recepcao
 Ns 250.000000
@@ -72,7 +79,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/entrada_nc2a.jpg
+map_Kd texturas/entrada_nc2a.jpg
 
 newmtl cinzaChao
 Ns 250.000000
@@ -85,16 +92,24 @@ d 1.000000
 illum 2
 
 newmtl cinzaColuna
-Ka 0.39 0.36 0.33
-Kd 0.44 0.41 0.38
-Ks 0.06 0.06 0.06
-Ns 24
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.132868 0.132868 0.132868
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
 
-newmtl ParedeBranca
-Ka 0.98 0.98 0.97
-Kd 0.98 0.98 0.97
-Ks 0.05 0.05 0.05
-Ns 24
+newmtl paredeCinza
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.651406 0.651406 0.651406
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
 
 newmtl paredeGoogle
 Ns 250.000000
@@ -104,9 +119,9 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/parede_google.jpg
+map_Kd texturas/parede_google.jpg
 
-newmtl PortaBranca
+newmtl paredeGoogle2
 Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
@@ -114,21 +129,27 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd ../texturas/porta_branca.jpg
+map_Kd texturas/paredeGoogle2.jpg
 
-newmtl PortaVidro
-Ka 0.64 0.68 0.69
-Kd 0.75 0.81 0.82
-Ks 0.92 0.94 0.94
-Ns 90
-d 0.26
+newmtl paredeGoogle3
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd texturas/paredeGoogle3.jpg
 
-newmtl FerragensPortaVidro
-Ka 0.89 0.90 0.91
-Kd 0.81 0.82 0.84
-Ks 0.88 0.89 0.91
-Ke 0.09 0.092 0.096
-Ns 65
+newmtl portaBranca
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd texturas/porta_branca.jpg
 
 newmtl vidro
 Ns 902.500000
@@ -139,9 +160,3 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.450000
 d 1.000000
 illum 2
-
-newmtl Forro
-Ka 0.84 0.84 0.82
-Kd 0.88 0.88 0.86
-Ks 0.04 0.04 0.04
-Ns 24
