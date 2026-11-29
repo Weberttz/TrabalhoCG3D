@@ -8,7 +8,6 @@ import {MAPA,obterAlvosPorta,obterObjetoInterativoProximo,obterObjetosMapa,obter
 import { catalogarNC2A } from '../compartilhado/classificadorNC2A.js';
 import { TaskProximidade } from './tasks/TaskProximidade.js';
 import { TaskJogarLixo } from './tasks/TaskJogarLixo.js';
-import { TaskAbrirPorta } from './tasks/TaskAbrirPorta.js';
 
 const MUSICAS_RADIO = [
     '/audios/Reflections.mp3',
@@ -239,44 +238,7 @@ export class Jogo {
 
         this.criarPortasDaEstrutura();
 
-        const NOME_CHAVE = 'chave01';
-        const NOME_PORTA = 'Andar00__Sala002__Int__Porta.002';
-        const portaAlvo = this.portas.get(NOME_PORTA);
-
-        const taskPorta = new TaskAbrirPorta({
-            id: 'task_abrir_porta_02',
-            jogadorId: null,
-            nomeItemChave: NOME_CHAVE,
-            x: portaAlvo.x,
-            z: portaAlvo.z
-        });
-        this.tasks.set(taskPorta.id, taskPorta);
-
-        // 1. Pegar a chave atribui a missão; soltar no chão desassocia
-        this.configurarEventosItem('Sala002', NOME_CHAVE, {
-            aoPegar: (item, jogador) => {
-                if (taskPorta.status === 'pendente') {
-                    taskPorta.atribuirPara(jogador);
-                }
-            },
-            aoSoltar: (item, jogador) => {
-                if (
-                    taskPorta.status === 'em_andamento' &&
-                    jogador &&
-                    taskPorta.jogadorId === jogador.id
-                ) {
-                    taskPorta.liberar();
-                }
-            }
-        });
-
-        // 2. Sobrescreve a interação da porta apenas até ela ser destrancada
-        this.definirFuncaoInteracaoPorta(NOME_PORTA, (porta, jogador) => {
-            if (!taskPorta.destrancarPorta(jogador)) return false;
-
-            porta.aoInteragir = null;
-            return true;
-        });
+        this.trancarPortaComChave('Andar00__Sala002__Int__Porta.002', 'chave01');
 
         // Diagnóstico.
         for (const andar of Object.values(
@@ -420,7 +382,7 @@ export class Jogo {
         const agora = Date.now();
 
         const posicoesIniciais = [
-            { x: 27.5, y: PISO_SUPERIOR, z: 2.5 },
+            { x: 27.5, y: 0, z: 2.5 },
             { x: 29.0, y: 0, z: 2.5 },
             { x: 23.5, y: 0, z: 2.5 },
             { x: 35.0, y: 0, z: 2.5 }
@@ -741,6 +703,30 @@ export class Jogo {
         if (!porta) return false;
 
         porta.aoInteragir = funcaoDeInteracao;
+        return true;
+    }
+
+    trancarPortaComChave(nomePorta, nomeItemChave) {
+        const porta = this.portas.get(nomePorta);
+        if (!porta) return false;
+
+        const folhas = this.paresPortas.get(porta.par) ?? [porta];
+
+        const aoDestrancar = (portaAlvo, jogador) => {
+            if (jogador.itemSegurado !== nomeItemChave) {
+                return false;
+            }
+
+            for (const folha of folhas) {
+                folha.aoInteragir = null;
+            }
+            return true;
+        };
+
+        for (const folha of folhas) {
+            folha.aoInteragir = aoDestrancar;
+        }
+
         return true;
     }
 
