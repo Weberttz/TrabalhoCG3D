@@ -76,6 +76,10 @@ export class Jogo {
             iniciadoEm: 0,
             versao: 0
         };
+
+        this.iluminacao = {
+            energiaLigada : true,
+        }
     }
 
     async inicializar() {
@@ -455,7 +459,9 @@ export class Jogo {
 
             // Localização na estrutura do prédio.
             andar: 'Andar00',
-            sala: 'nc2a'
+            sala: 'nc2a',
+
+            comLanterna: false,
         };
 
         this.jogadores.set(jogador.id, jogador);
@@ -1101,6 +1107,7 @@ export class Jogo {
                     : { w: false, a: false, s: false, d: false },
 
                 anguloHorizontal: jogador.anguloHorizontal,
+                comLanterna : jogador.comLanterna,
             })),
 
             tasks: [
@@ -1154,6 +1161,16 @@ export class Jogo {
                 centroAberto: porta.centroAberto,
                 aberta: porta.aberta
             })),
+
+            iluminacao : {
+                energiaLigada : this.iluminacao.energiaLigada,
+            }
+
+            
         };
+    }
+
+    definirEnergia(ligada){
+        this.iluminacao.energiaLigada = Boolean(ligada);
     }
 }
