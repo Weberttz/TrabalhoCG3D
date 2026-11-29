@@ -2,10 +2,10 @@
 import { readFile } from 'node:fs/promises';
 
 export const RAIO_JOGADOR = 0.3;
-const ALTURA_JOGADOR = 1.7;
+export const ALTURA_JOGADOR = 1.7;
 const MARGEM = 0.001;
 
-export async function carregarColisoesOBJ(caminho) {
+export async function carregarColisoesOBJ(caminho, { incluirSemColisao = false } = {}) {
     const texto = await readFile(caminho, 'utf8');
 
     const vertices = [[]];
@@ -77,12 +77,14 @@ export async function carregarColisoesOBJ(caminho) {
     }
 
     const colisores = [];
+    const semColisao = [];
 
     for (const objeto of objetos) {
         if (objeto.indices.size === 0) continue;
 
         // Objetos explicitamente marcados sem colisão.
-        if (/SemCol/i.test(objeto.nome)) continue;
+        const ignorarColisao = /SemCol/i.test(objeto.nome);
+        if (ignorarColisao && !incluirSemColisao) continue;
 
         const limites = {
             nome: objeto.nome,
@@ -107,7 +109,7 @@ export async function carregarColisoesOBJ(caminho) {
             limites.maximoZ = Math.max(limites.maximoZ, z);
         }
 
-        colisores.push(limites);
+        (ignorarColisao ? semColisao : colisores).push(limites);
     }
 
     function detectarColisao(x, y, z, portas = null, escala = 1) {
@@ -170,6 +172,7 @@ export async function carregarColisoesOBJ(caminho) {
         totalObjetos: objetos.length,
         totalColisores: colisores.length,
         colisores,
+        semColisao,
         nomesObjetos: objetos.map(objeto => objeto.nome),
         detectarColisao,
 

@@ -14,7 +14,7 @@ import {
   enviarInteracaoPorta,
 } from "./rede.js";
 import { criarRenderizador } from './renderizador.js';
-import { iniciarMouse, obterOrientacao, definirAnguloHorizontal } from './mouse.js';
+import { iniciarMouse, obterOrientacao } from './mouse.js';
 import { leitorOBJ } from './leitorOBJ.js';
 import { carregarGLB } from './leitorGLB.js';
 import { criarHUD } from './hud.js';
@@ -201,7 +201,6 @@ async function iniciarJogo() {
   // Loop de renderização
 
   let tempoAnterior = null;
-  let ultimoAndar = null;
 
   function desenharQuadro(tempoAtual) {
     try {
@@ -292,13 +291,6 @@ async function iniciarJogo() {
         jogador =>
           String(jogador.id) === String(meuId)
       );
-
-      if (meuJogador && ultimoAndar && meuJogador.andar !== ultimoAndar) {
-        definirAnguloHorizontal(0);
-      }
-      if (meuJogador) {
-        ultimoAndar = meuJogador.andar;
-      }
 
       const itens = estado?.itens ?? [];
       const jaSegurandoAlgo = itens.some(

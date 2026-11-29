@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { carregarColisoesOBJ, RAIO_JOGADOR } from './colisaoOBJ.js';
+import { ALTURA_JOGADOR, carregarColisoesOBJ, RAIO_JOGADOR } from './colisaoOBJ.js';
+import { criarEscadaNC2A, PISO_SUPERIOR } from './escadaNC2A.js';
 import { LIMITES_JOGAVEIS_NC2A } from '../compartilhado/areaExternaNC2A.js';
 import { Predio } from '../compartilhado/estruturaPredio.js';
 import {MAPA,obterAlvosPorta,obterObjetoInterativoProximo,obterObjetosMapa,obterSalaEmPosicao} from '../compartilhado/mapa.js';
@@ -48,26 +49,6 @@ const TECLAS_SOLTAS = Object.freeze({
 const limitar = (valor, minimo, maximo) =>
     Math.max(minimo, Math.min(maximo, valor));
 
-function distanciaParaSegmento(px, pz, ax, az, bx, bz) {
-    const abx = bx - ax;
-    const abz = bz - az;
-    const comprimento2 = abx * abx + abz * abz;
-
-    if (comprimento2 === 0) {
-        return Math.hypot(px - ax, pz - az);
-    }
-
-    const t = limitar(
-        ((px - ax) * abx + (pz - az) * abz) / comprimento2,
-        0,
-        1
-    );
-
-    const projX = ax + t * abx;
-    const projZ = az + t * abz;
-
-    return Math.hypot(px - projX, pz - projZ);
-}
 export class Jogo {
     constructor() {
         this.jogadores = new Map();
@@ -100,29 +81,6 @@ export class Jogo {
         this.iluminacao = {
             energiaLigada : true,
         }
-
-        this.escadas = [
-            {
-                // Linha no térreo -> sobe para o 1º andar mantendo o X do jogador
-                andarOrigem: 'Andar00',
-                linha: {
-                    inicio: { x: -2.65, z: 4.63 },
-                    fim: { x: -9.05, z: 3.82 },
-                    largura: 0.6
-                },
-                destino: { x: null, xFallback: -9.05, y: 4.01, z: 0.5, andar: 'Andar01' }
-            },
-            {
-                // Linha no 1º andar -> desce para o térreo mantendo o X do jogador
-                andarOrigem: 'Andar01',
-                linha: {
-                    inicio: { x: -9.05, z: 3.82 },
-                    fim: { x: -2.65, z: 4.63 },
-                    largura: 0.6
-                },
-                destino: { x: null, xFallback: -2.65, y: 0, z: 0.5, andar: 'Andar00' }
-            }
-        ];
     }
 
     async inicializar() {
@@ -134,7 +92,8 @@ export class Jogo {
         );
 
         const geometriaEstrutura =
-            await carregarColisoesOBJ(caminhoEstrutura);
+            await carregarColisoesOBJ(caminhoEstrutura, { incluirSemColisao: true });
+        this.escada = criarEscadaNC2A(geometriaEstrutura.semColisao);
 
         this.modelosColisao.set(
             'nc2a.obj',
@@ -461,7 +420,7 @@ export class Jogo {
         const agora = Date.now();
 
         const posicoesIniciais = [
-            { x: 27.5, y: 4.3, z: 2.5 },
+            { x: 27.5, y: PISO_SUPERIOR, z: 2.5 },
             { x: 29.0, y: 0, z: 2.5 },
             { x: 23.5, y: 0, z: 2.5 },
             { x: 35.0, y: 0, z: 2.5 }
@@ -469,7 +428,7 @@ export class Jogo {
 
         const posicao = posicoesIniciais.find(posicao =>
             this.podeOcupar(
-                { id: -1, y: posicao.y, andar: 'Andar00', sala: 'nc2a' },
+                { id: -1, y: posicao.y },
                 posicao.x,
                 posicao.z
             )
@@ -480,7 +439,6 @@ export class Jogo {
             return null;
         }
 
-        // Posições livres no interior de SalaGenerica.obj.
         const jogador = {
             id: this.proximoId++,
             cubo,
@@ -500,14 +458,10 @@ export class Jogo {
 
             anguloHorizontal: 0,
 
-            // Localização na estrutura do prédio.
-            andar: 'Andar00',
-            sala: 'nc2a',
-
             possuiLanterna: false,
-            ultimoTeleporteEscadaEm: 0,
         };
 
+        this.localizarJogador(jogador);
         this.jogadores.set(jogador.id, jogador);
 
         console.log(
@@ -516,57 +470,6 @@ export class Jogo {
         );
 
         return jogador;
-    }
-
-    verificarEscadas(jogador, agora) {
-        if (agora - (jogador.ultimoTeleporteEscadaEm ?? 0) < 1200) {
-            return;
-        }
-
-        for (const escada of this.escadas) {
-            if (jogador.andar !== escada.andarOrigem) continue;
-
-            const { inicio, fim, largura } = escada.linha;
-            const distancia = distanciaParaSegmento(
-                jogador.x,
-                jogador.z,
-                inicio.x,
-                inicio.z,
-                fim.x,
-                fim.z
-            );
-
-            if (distancia <= largura) {
-                const candidato = {
-                    ...jogador,
-                    y: escada.destino.y,
-                    andar: escada.destino.andar
-                };
-
-                const tentativasX = [
-                    escada.destino.x ?? jogador.x,
-                    escada.destino.xFallback
-                ].filter(x => typeof x === 'number');
-
-                const destinoX = tentativasX.find(x =>
-                    this.podeOcupar(candidato, x, escada.destino.z)
-                );
-
-                if (destinoX !== undefined) {
-                    jogador.x = destinoX;
-                    jogador.y = escada.destino.y;
-                    jogador.z = escada.destino.z;
-                    jogador.andar = escada.destino.andar;
-                    jogador.anguloHorizontal = 0;
-                    jogador.ultimoTeleporteEscadaEm = agora;
-                } else {
-                    console.warn(
-                        `[ESCADA] Destino bloqueado em (${tentativasX[0]}, ${escada.destino.y}, ${escada.destino.z})`
-                    );
-                }
-                break;
-            }
-        }
     }
 
     removerJogador(id) {
@@ -960,7 +863,7 @@ export class Jogo {
     }
 
     // Validação de colisão
-    podeOcupar(jogador, x, z) {
+    podeOcupar(jogador, x, z, y = jogador.y) {
         const { minX, maxX, minZ, maxZ } = LIMITES_JOGAVEIS_NC2A;
         if (
             !Number.isFinite(x) ||
@@ -978,6 +881,7 @@ export class Jogo {
             }
 
             if (
+                Math.abs(y - outro.y) < ALTURA_JOGADOR &&
                 Math.abs(x - outro.x) <
                 CONFIGURACAO.tamanhoCubo &&
                 Math.abs(z - outro.z) <
@@ -986,6 +890,8 @@ export class Jogo {
                 return false;
             }
         }
+
+        if (this.escada.bloqueiaCorpo(x, y, z)) return false;
 
         // Todas as instâncias sólidas participam da colisão,
         // independentemente da sala à qual pertencem.
@@ -1011,7 +917,7 @@ export class Jogo {
 
             // Usa a inversa da transformação aplicada pelo renderizador.
             const xLocal = (c * dx - s * dz) / escala;
-            const yLocal = (jogador.y - objetoY) / escala;
+            const yLocal = (y - objetoY) / escala;
             const zLocal = (s * dx + c * dz) / escala;
 
             const bloqueado =
@@ -1034,6 +940,14 @@ export class Jogo {
         return true;
     }
 
+    tentarPasso(jogador, x, z) {
+        const y = this.escada.alturaParaPasso(x, jogador.y, z);
+        if (y === null || !this.podeOcupar(jogador, x, z, y)) return;
+        jogador.x = x;
+        jogador.y = y;
+        jogador.z = z;
+    }
+
     // Movimentar se colidiu, deslizamento de personagem
     movimentarComColisao(jogador, dx, dz) {
         const distancia = Math.hypot(dx, dz);
@@ -1051,32 +965,17 @@ export class Jogo {
         const passoZ = dz / quantidadePassos;
 
         for (let i = 0; i < quantidadePassos; i++) {
-            // Primeiro tenta no eixo X.
-            const novoX = jogador.x + passoX;
-
-            if (
-                this.podeOcupar(
-                    jogador,
-                    novoX,
-                    jogador.z
-                )
-            ) {
-                jogador.x = novoX;
-            }
-
-            // Depois tenta no eixo Z.
-            const novoZ = jogador.z + passoZ;
-
-            if (
-                this.podeOcupar(
-                    jogador,
-                    jogador.x,
-                    novoZ
-                )
-            ) {
-                jogador.z = novoZ;
-            }
+            if (passoX !== 0) this.tentarPasso(jogador, jogador.x + passoX, jogador.z);
+            if (passoZ !== 0) this.tentarPasso(jogador, jogador.x, jogador.z + passoZ);
         }
+    }
+
+    localizarJogador(jogador) {
+        const { x, y, z } = jogador;
+        jogador.andar = y >= PISO_SUPERIOR ? 'Andar01' : 'Andar00';
+        jogador.sala = this.escada.contemApoio(x, y, z)
+            ? 'Escada'
+            : obterSalaEmPosicao(jogador.andar, x, z);
     }
 
     atualizar(tempoDecorrido) {
@@ -1150,19 +1049,7 @@ export class Jogo {
 
         // Atualiza a localização lógica de cada jogador.
         for (const jogador of this.jogadores.values()) {
-            const andar = jogador.y >= 3.5
-                ? 'Andar01'
-                : 'Andar00';
-
-            jogador.andar = andar;
-
-            this.verificarEscadas(jogador, agora);
-
-            jogador.sala = obterSalaEmPosicao(
-                jogador.andar,
-                jogador.x,
-                jogador.z
-            );
+            this.localizarJogador(jogador);
         }
 
         // Tasks atualizam independentemente do WASD.

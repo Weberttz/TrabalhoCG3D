@@ -13,7 +13,7 @@ import {
     obterSalaEmPosicao,
     PREDIO_NC2A
 } from '../compartilhado/mapa.js';
-import { Jogo } from '../servidor/jogo.js';
+import { CONFIGURACAO, Jogo } from '../servidor/jogo.js';
 import { carregarColisoesOBJ, RAIO_JOGADOR } from '../servidor/colisaoOBJ.js';
 import { LIMITES_JOGAVEIS_NC2A, SALA_EXTERIOR_NC2A } from '../compartilhado/areaExternaNC2A.js';
 
@@ -450,11 +450,69 @@ test('o mobiliário dos dois andares deixa livres a circulação e o vão da esc
     assert.deepEqual(new Set(caixas.map(o => o.sala)), new Set(['Ldi', 'Lasid']));
 
     const estrutura = jogo.modelosColisao.get('nc2a.obj');
-    assert.ok(estrutura.nomesObjetos.includes('Andar00__Escada__Est__DegrausSemCol'));
+    assert.ok(estrutura.nomesObjetos.includes('Andar00__Escada__Est__PatamarSemCol'));
     for (const y of [0, 4]) {
         const jogador = { id: -1, x: -5.5, y, z: 0 };
         jogo.movimentarComColisao(jogador, 0, 3.4);
         assert.ok(Math.abs(jogador.z - 3.4) < EPSILON);
+    }
+});
+
+test('a escada liga os dois pisos pelos degraus e pelo patamar', () => {
+    const superior = jogo.adicionarJogador(null);
+    const terreo = jogo.adicionarJogador(null);
+    assert.ok(superior && terreo);
+    try {
+        assert.deepEqual([superior.y, superior.andar, terreo.y, terreo.andar], [4, 'Andar01', 0, 'Andar00']);
+        Object.assign(superior, { x: -3.1, z: 3.25 });
+        Object.assign(terreo, { x: -3.1, z: 9.3 });
+        const caminho = [
+            [-3.1, 3.25, 4], [-3.1, 4.3, 4], [-3.1, 5.2, 3.5], [-3.1, 7.2, 2.5],
+            [-3.1, 9.3, 2.1], [-7.7, 9.3, 2.1], [-7.7, 7.6, 1.9], [-7.7, 5.6, 0.9], [-7.7, 3.2, 0]
+        ];
+        let sequencia = 0;
+        for (const [x, z, y] of [...caminho, ...caminho.toReversed()]) {
+            const dx = x - superior.x;
+            const dz = z - superior.z;
+            const distancia = Math.hypot(dx, dz);
+            if (distancia > EPSILON) {
+                const anguloHorizontal = Math.atan2(dx, -dz);
+                assert.ok(jogo.receberEntrada(superior.id, {
+                    tipo: 'entrada', sequencia: sequencia++, anguloHorizontal,
+                    teclas: { w: true, a: false, s: false, d: false }
+                }));
+                const duracao = distancia / CONFIGURACAO.velocidade;
+                const quadros = Math.ceil(duracao * CONFIGURACAO.atualizacoesPorSegundo);
+                for (let i = 0; i < quadros; i++) jogo.atualizar(duracao / quadros);
+                assert.equal(superior.anguloHorizontal, anguloHorizontal);
+            }
+            assert.ok(Math.hypot(superior.x - x, superior.z - z) < EPSILON, `${x}, ${z}`);
+            assert.ok(Math.abs(superior.y - y) < EPSILON, `Altura em ${x}, ${z}`);
+            jogo.atualizar(0);
+            const { jogadores } = jogo.criarEstado();
+            const remoto = jogadores.find(jogador => jogador.id === superior.id);
+            assert.equal(remoto.y, y);
+            assert.equal(remoto.andar, y >= 4 ? 'Andar01' : 'Andar00');
+            assert.equal(remoto.sala, z >= 4 ? 'Escada' : 'Corredor');
+            assert.ok(jogadores.some(jogador => jogador.id === terreo.id && jogador.y === 0));
+        }
+
+        // O jogador no corredor superior não atravessa o guarda-corpo.
+        Object.assign(superior, { x: -7.7, y: 4, z: 3.25 });
+        jogo.movimentarComColisao(superior, 0, 3);
+        assert.ok(superior.z < 3.7 && superior.y === 4);
+
+        // A divisória só permite trocar de lance no patamar, atrás dela.
+        Object.assign(superior, { x: -3.1, y: 3.1, z: 6.1 });
+        jogo.movimentarComColisao(superior, -4, 0);
+        assert.ok(superior.x > -5.2 && superior.y === 3.1);
+
+        // Jogadores em alturas diferentes podem ocupar a mesma projeção X/Z.
+        assert.ok(jogo.podeOcupar(superior, terreo.x, terreo.z, 2.1));
+        assert.equal(jogo.podeOcupar(superior, terreo.x, terreo.z, 0), false);
+    } finally {
+        jogo.removerJogador(superior.id);
+        jogo.removerJogador(terreo.id);
     }
 });
 
