@@ -5,6 +5,22 @@ import { MOBILIARIO_SUPERIOR_NC2A } from './mobiliarioSuperiorNC2A.js';
 import { OBJETOS_AREA_EXTERNA_NC2A, SALA_EXTERIOR_NC2A } from './areaExternaNC2A.js';
 
 const PISO_SUPERIOR = 4;
+const NOMES_EXIBICAO_NC2A = {
+    Recepcao: 'Recepção',
+    'Sala002': 'Sala 5',
+    'Sala002.001': 'Sala 7',
+    'Sala002.002': 'Sala 9',
+    'Sala015': 'Gesad Projetos',
+    'Sala002.004': 'Fábrica de Testadores',
+    'Sala002.010': 'Auditório',
+    'Sala002.016': 'Reunião',
+    Inetsys: 'L.L.',
+    Ldi: 'LDI',
+    GesadEstagio: 'Gesad Estágio',
+    GesadPesquisa: 'Gesad Pesquisa',
+    BanheiroFeminino: 'Banheiro feminino',
+    BanheiroMasculino: 'Banheiro masculino'
+};
 
 // Os limites X vêm das paredes laterais. No espaço local da sala,
 // o eixo +Z sempre aponta do fundo para a porta.
@@ -12,6 +28,7 @@ function salaRetangular(nome, categoria, esquerda, direita, lado, y, configuraca
     const margemParede = 0.12;
     return {
         nome,
+        nomeExibicao: NOMES_EXIBICAO_NC2A[nome] ?? nome.replace(/^Sala(\d+)$/, 'Sala $1'),
         categoria,
         area: {
             minX: esquerda + margemParede,
@@ -140,6 +157,7 @@ export const MAPA = [
     ...PREDIO_NC2A.andares.flatMap(andar =>
         andar.salas.map(sala => ({
             nome: sala.nome,
+            nomeExibicao: sala.nomeExibicao ?? sala.nome,
             andar: andar.nome,
             categoria: sala.categoria,
             ancora: sala.ancora ?? null,

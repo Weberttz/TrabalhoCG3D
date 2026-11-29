@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { leitorOBJ } from '../cliente/leitorOBJ.js';
 import { leitorMTL } from '../cliente/leitorMTL.js';
 import { prepararIluminacao } from '../cliente/iluminacao.js';
+import { obterPlacasSalasNC2A } from '../compartilhado/placasSalasNC2A.js';
 import {
     ILUMINACAO_NC2A,
     obterAlvosPorta,
@@ -476,6 +477,71 @@ test('o NC2A tem acabamento externo bege e paredes internas brancas', async () =
     assert.equal(modelo.materiais.AzulejoBege.diffuseMap, modelo.materiais.CorExterna.diffuseMap);
 });
 
+test('as 38 salas têm placas no corredor, com os nomes da planta e apoio na parede', async () => {
+    const modelo = await lerModeloComMateriais('nc2a.obj');
+    const placas = obterPlacasSalasNC2A(modelo);
+    assert.deepEqual(placas.map(placa => [placa.andar, placa.sala, placa.texto]),
+        PREDIO_NC2A.andares.flatMap(andar => andar.salas.filter(sala => sala.area)
+            .map(sala => [andar.nome, sala.nome, sala.nomeExibicao])));
+    assert.equal(placas.length, 38);
+    const nomesTerreo = new Map(placas.filter(placa => placa.andar === 'Andar00')
+        .map(placa => [placa.sala, placa.texto]));
+    assert.equal(nomesTerreo.get('Sala002'), 'Sala 5');
+    assert.equal(nomesTerreo.get('Sala002.001'), 'Sala 7');
+    assert.equal(nomesTerreo.get('Sala002.002'), 'Sala 9');
+    assert.equal(nomesTerreo.get('Sala002.004'), 'Fábrica de Testadores');
+    assert.equal(nomesTerreo.get('Inetsys'), 'L.L.');
+
+    const { colisores } = jogo.modelosColisao.get('nc2a.obj');
+    for (const { x, y, z, normalZ, largura, altura, texto } of placas) {
+        assert.ok(Math.abs(z) < 3.90 && Math.sign(z) === -normalZ, texto);
+        const apoiada = colisores.some(caixa => {
+            const faceZ = normalZ > 0 ? caixa.maximoZ : caixa.minimoZ;
+            return !jogo.portas.has(caixa.nome) &&
+                caixa.minimoX <= x - largura / 2 + EPSILON && caixa.maximoX >= x + largura / 2 - EPSILON &&
+                caixa.minimoY <= y - altura / 2 + EPSILON && caixa.maximoY >= y + altura / 2 - EPSILON &&
+                Math.abs((z - faceZ) * normalZ - 0.027) < EPSILON;
+        });
+        assert.ok(apoiada, texto);
+    }
+});
+
+test('as janelas dos corredores têm dois vidros, abertura visual e colisão', async () => {
+    const modelo = await lerModeloComMateriais('nc2a.obj');
+    const vidros = modelo.malhas.filter(malha => malha.material === 'JanelaVidro');
+    assert.equal(vidros.length, 8);
+    assert.ok(modelo.materiais.JanelaVidro.opacity > 0 && modelo.materiais.JanelaVidro.opacity < 0.25);
+
+    for (const andar of PREDIO_NC2A.andares) {
+        const piso = andar.nivel * 4;
+        for (const [lado, sinal] of [['Direita', 1], ['Esquerda', -1]]) {
+            const nome = `${andar.nome}__Corredor__Est__Parede${lado}`;
+            const folhas = vidros.filter(vidro => vidro.nomeObjeto === nome);
+            assert.equal(folhas.length, 2, nome);
+            const opacas = modelo.malhas.filter(malha => malha.nomeObjeto === nome && malha.material !== 'JanelaVidro');
+            for (const folha of folhas) {
+                assert.equal(folha.posicoes.length, 18);
+                const zs = folha.posicoes.filter((_, i) => i % 3 === 2);
+                const minZ = Math.min(...zs);
+                const maxZ = Math.max(...zs);
+                assert.ok(maxZ - minZ > 2.8 && minZ * maxZ > 0);
+                const z = (minZ + maxZ) / 2;
+                const y = piso + 1.55;
+                for (const malha of opacas) {
+                    for (let i = 0; i < malha.posicoes.length; i += 9) {
+                        const [, ay, az, , by, bz, , cy, cz] = malha.posicoes.slice(i, i + 9);
+                        assert.ok(y < Math.min(ay, by, cy) || y > Math.max(ay, by, cy) ||
+                            z < Math.min(az, bz, cz) || z > Math.max(az, bz, cz), nome);
+                    }
+                }
+                const jogador = { id: -1, y: piso };
+                assert.ok(jogo.podeOcupar(jogador, sinal * 44.5, z));
+                assert.equal(jogo.podeOcupar(jogador, sinal * 44.8, z), false);
+            }
+        }
+    }
+});
+
 test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outras portas brancas', async () => {
     const modelo = await lerModeloComMateriais('nc2a.obj');
     const portas = new Set(jogo.portas.keys());
@@ -583,6 +649,7 @@ test('a interação no centro abre as portas duplas e conecta os setores do tér
     const jogador = jogo.adicionarJogador(null);
     const outro = jogo.adicionarJogador(null);
     assert.ok(jogador && outro);
+    Object.assign(jogador, { y: 0, andar: 'Andar00' });
 
     function caminhar(x, z) {
         jogo.movimentarComColisao(jogador, x - jogador.x, z - jogador.z);
@@ -668,6 +735,7 @@ test('dois jogadores completam as missões e controlam o rádio no CAIS', () => 
     const primeiro = jogo.adicionarJogador(null);
     const segundo = jogo.adicionarJogador(null);
     assert.ok(primeiro && segundo);
+    Object.assign(primeiro, { y: 0, andar: 'Andar00' });
     assert.notEqual(primeiro.x, segundo.x);
 
     function caminhar(jogador, x, z) {

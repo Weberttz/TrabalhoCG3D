@@ -3,6 +3,7 @@ import { SALA_EXTERIOR_NC2A } from "./areaExternaNC2A.js";
 import { criarIluminacao, GLSL_ILUMINACAO } from "./iluminacao.js";
 import { criarDesenhadorGLB } from "./renderizadorGLB.js";
 import { Mesh } from "./mesh.js";
+import { criarPlacasNC2A } from "./placasNC2A.js";
 
 const caminhosTexturas = {
   "office-desk.obj": "/texturas/office-desk_body_basecolor.jpg",
@@ -433,6 +434,9 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
   );
   const uniformeDirecaoSol = gl.getUniformLocation(programa, "uDirecaoSol");
   const cubo = new Mesh(gl, verticesCubo(), null, null);
+  const placas = criarPlacasNC2A(gl, modelos["nc2a.obj"]);
+  const matrizPlacas = translacao(0, 0, 0);
+  const materialPlacas = { ambient: [1.8, 1.8, 1.8], specular: [0, 0, 0] };
 
   const malhasOBJ = {};
 
@@ -897,6 +901,10 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
             exterior || parte.exterior,
           );
         }
+      }
+
+      if (placas) {
+        desenharMalha(placas.malha, camera, matrizPlacas, [1, 1, 1], placas.textura, materialPlacas);
       }
 
       for (const jogador of jogadores) {

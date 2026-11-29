@@ -60,6 +60,8 @@ function localizarArquivo(url) {
     'mobiliarioNC2A.js',
     'mobiliarioTerreoNC2A.js',
     'mobiliarioSuperiorNC2A.js',
+    'classificadorNC2A.js',
+    'placasSalasNC2A.js',
     'iluminacaoNC2A.js',
     'areaExternaNC2A.js'
   ];
