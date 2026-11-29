@@ -1,9 +1,12 @@
 /* cliente/styles/hud.css | NC2A Simulator — HUD de escritório */
 
-.nc2a-hud {
+.nc2a-hud, .nc2a-menu {
     --nc2a-azul: #344c6b;
     --nc2a-contorno: #45556a;
     --nc2a-papel: rgba(240, 237, 228, .97);
+}
+
+.nc2a-hud {
     position: fixed;
     inset: 0;
     z-index: 3000;

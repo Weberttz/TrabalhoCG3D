@@ -1,6 +1,16 @@
 // As letras WASD continuam iguais, pois representam as teclas do teclado.
 const teclas = { w: false, a: false, s: false, d: false };
 const teclaPorCodigo = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' };
+let ativo = false;
+
+function soltarTeclas() {
+  for (const tecla of Object.keys(teclas)) teclas[tecla] = false;
+}
+
+export function definirTecladoAtivo(valor) {
+  ativo = valor;
+  if (!ativo) soltarTeclas();
+}
 
 let aoPressionarInteragir = null;
 
@@ -21,6 +31,7 @@ export function configurarDrop(callback) {
 }
 for (const [nomeEvento, pressionada] of [['keydown', true], ['keyup', false]]) {
   window.addEventListener(nomeEvento, evento => {
+    if (!ativo) return;
     if (evento.code === 'KeyE') {
       if (pressionada && !evento.repeat && aoPressionarInteragir) {
         aoPressionarInteragir();
@@ -49,9 +60,7 @@ for (const [nomeEvento, pressionada] of [['keydown', true], ['keyup', false]]) {
   });
 }
 
-window.addEventListener('blur', () => {
-  for (const tecla of Object.keys(teclas)) teclas[tecla] = false;
-});
+window.addEventListener('blur', soltarTeclas);
 
 export function lerTeclas() {
   return { ...teclas }; // Entrega uma cópia, não o objeto interno.

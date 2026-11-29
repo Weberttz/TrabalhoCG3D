@@ -237,6 +237,7 @@ export function criarDesenhadorGLB(
     const recursos = [];
 
     let menorY = Infinity;
+    let maiorY = -Infinity;
     let destruido = false;
 
     // Buffers
@@ -523,6 +524,7 @@ export function criarDesenhadorGLB(
                     menorY,
                     primitiva.posicoes[i]
                 );
+                maiorY = Math.max(maiorY, primitiva.posicoes[i]);
             }
 
             const vao = gl.createVertexArray();
@@ -644,6 +646,7 @@ export function criarDesenhadorGLB(
     // Interface do renderizador
 
     return {
+        altura: Number.isFinite(maiorY - menorY) ? maiorY - menorY : 1.9,
         deslocamentoSolo:
             Number.isFinite(menorY)
                 ? -menorY

@@ -1,0 +1,135 @@
+#mira[hidden], .nc2a-menu[hidden] {
+    display: none;
+}
+
+.nc2a-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 3100;
+    display: grid;
+    align-content: center;
+    overflow: auto;
+    padding: 28px clamp(24px, 7vw, 112px);
+    background: linear-gradient(90deg, #121e30a6, #121e3047 43%, #121e3012 76%);
+    color: #1e2530;
+    font: 15px/1.4 Arial, Helvetica, sans-serif;
+}
+
+.menu-cartao {
+    width: min(100%, 398px);
+    background: var(--nc2a-papel);
+    border: 2px solid var(--nc2a-contorno);
+    box-shadow: inset 1px 1px #fff, 3px 4px 0 #142033bf, 0 18px 36px #15233550;
+}
+
+.menu-identidade {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 19px 24px;
+    border-bottom: 1px solid #a8b0b9;
+    background: #e7eaf0;
+}
+
+.menu-formulario {
+    padding: 23px 24px 17px;
+}
+
+.menu-formulario h1 {
+    margin: 0 0 23px;
+    color: #304965;
+    font-size: clamp(25px, 4vw, 32px);
+    letter-spacing: -.025em;
+    line-height: 1.1;
+}
+
+.menu-rotulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+#menu-contagem {
+    color: #536478;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+#menu-contagem.excedido, #menu-aviso.erro {
+    color: #962f27;
+}
+
+#menu-nome {
+    width: 100%;
+    min-height: 43px;
+    padding: 8px 10px;
+    border: 1px solid #6f8094;
+    border-radius: 0;
+    background: #fbfaf6;
+    color: #1e2530;
+    font: inherit;
+    font-size: 16px;
+}
+
+#menu-nome[aria-invalid="true"] {
+    border-color: #962f27;
+}
+
+#menu-nome:focus-visible, #menu-confirmar:focus-visible {
+    outline: 2px solid #265887;
+    outline-offset: 3px;
+}
+
+#menu-dica {
+    margin: 8px 0 19px;
+    color: #4e5e72;
+    font-size: 13px;
+}
+
+#menu-confirmar {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    border: 2px solid #293e58;
+    border-radius: 0;
+    background: var(--nc2a-azul);
+    box-shadow: inset 1px 1px #ffffff36, inset -1px -2px #19263b63;
+    color: #fffdf5;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#menu-confirmar:enabled:hover {
+    background: #426184;
+}
+
+#menu-confirmar:disabled {
+    opacity: .66;
+    cursor: default;
+}
+
+#menu-aviso {
+    min-height: 19px;
+    margin: 9px 0 0;
+    color: #4e5e72;
+    font-size: 13px;
+}
+
+@media (max-width: 650px) {
+    .nc2a-menu {
+        align-content: end;
+        justify-items: center;
+        padding: 16px;
+        background: linear-gradient(0deg, #121e30b5, #121e3025 75%);
+    }
+}
+
+@media (max-height: 445px) {
+    .nc2a-menu {
+        align-content: start;
+    }
+}

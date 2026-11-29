@@ -360,7 +360,7 @@ export class Jogo {
     }
 
 
-    adicionarJogador(conexao) {
+    adicionarJogador(conexao, nome = 'Jogador') {
         if (!this.inicializado) {
             return null;
         }
@@ -404,6 +404,7 @@ export class Jogo {
 
         const jogador = {
             id: this.proximoId++,
+            nome,
             cubo,
             conexao,
 
@@ -1065,6 +1066,7 @@ export class Jogo {
                 ...this.jogadores.values()
             ].map(jogador => ({
                 id: jogador.id,
+                nome: jogador.nome,
                 cubo: jogador.cubo,
 
                 x: Number(jogador.x.toFixed(4)),

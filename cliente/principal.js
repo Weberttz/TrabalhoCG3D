@@ -3,8 +3,9 @@ import {
   obterObjetosMapa,
   obterObjetoInterativoProximo,
 } from "./mapa.js";
-import { lerTeclas, configurarInteracao, configurarDrop, configurarLogPosicao } from "./teclado.js";
+import { lerTeclas, configurarInteracao, configurarDrop, configurarLogPosicao, definirTecladoAtivo } from "./teclado.js";
 import {
+  conectar,
   configurarAtualizacaoEstado,
   enviarTeclas,
   enviarInteracao,
@@ -22,6 +23,10 @@ import { criarAnimadorGLB } from './animador.js';
 import { criarEfeitosSonoros } from "./efeitosSonoros.js";
 import { criarRadio } from './radio.js';
 import { leitorMTL } from "./leitorMTL.js";
+import { criarMenuEntrada } from './menuEntrada.js';
+import { obterCameraMenu } from './cameraMenu.js';
+
+const menu = criarMenuEntrada(conectar);
 
 // Carregamento dos modelos obj 
 
@@ -30,19 +35,16 @@ async function carregarModelos() {
     obterObjetosMapa().map(objeto => objeto.modelo).filter(Boolean)
   );
 
-  const modelos = {};
-
-  for (const nome of nomesModelos) {
+  const modelos = await Promise.all([...nomesModelos].map(async nome => {
     const modelo = await leitorOBJ.carregarArquivo(`./modelosOBJ/${nome}`);
 
     const resultadoMTL = await leitorMTL.carregarMateriais(modelo);
     modelo.materiais = resultadoMTL.materiais;
     modelo.caminhosMTL = resultadoMTL.caminhosMTL;
 
-    modelos[nome] = modelo;
-  }
-
-  return modelos;
+    return [nome, modelo];
+  }));
+  return Object.fromEntries(modelos);
 }
 
 // Missões
@@ -86,20 +88,21 @@ async function iniciarJogo() {
   const estadoAnteriorMissoes = new Map();
   let idsMissoesAnteriores = new Set();
 
-  const hud = criarHUD();
+  let hud = null;
+  const mira = document.getElementById('mira');
   const efeitosSonoros = criarEfeitosSonoros();
   window.addEventListener('keydown', efeitosSonoros.habilitarAudio);
   window.addEventListener('pointerdown', efeitosSonoros.habilitarAudio);
-
-  // Carrega modelos estáticos.
-  const modelos = await carregarModelos();
 
   // O servidor mantém o mesmo slot enquanto o jogador está conectado.
   const caminhosPersonagens = [
     "./modelosGLB/personagem_textura.glb",
     "./modelosGLB/cientista-animado.glb",
   ];
-  const personagensGLB = await Promise.all(caminhosPersonagens.map(carregarGLB));
+  const [modelos, personagensGLB] = await Promise.all([
+    carregarModelos(),
+    Promise.all(caminhosPersonagens.map(carregarGLB))
+  ]);
 
   // Um animador por jogador remoto.
   const animadores = new Map();
@@ -110,13 +113,31 @@ async function iniciarJogo() {
   const objetosInterativos = obterObjetosMapa()
     .filter(objeto => objeto.interativo && !objeto.item);
   const radio = criarRadio(objetosInterativos.find(objeto => objeto.nome === 'radio01'));
-  configurarAtualizacaoEstado((estado, meuId) => {
+  let objetoInterativoAtual = null;
+  configurarAtualizacaoEstado(sessao => {
+    const { estado, meuId } = sessao;
+    menu.atualizarSessao(sessao);
     efeitosSonoros.atualizar(estado, meuId);
     const ouvinte = estado.jogadores.find(jogador => jogador.id === meuId);
     radio.sincronizar(estado.radio, ouvinte);
-  });
+    if (ouvinte && !hud) {
+      hud = criarHUD();
+      mira.hidden = false;
+      definirTecladoAtivo(true);
+    } else if (!ouvinte && hud) {
+      hud.destruir();
+      hud = null;
+      mira.hidden = true;
+      objetoInterativoAtual = null;
+      definirTecladoAtivo(false);
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
 
-  let objetoInterativoAtual = null;
+      estadoAnteriorMissoes.clear();
+      idsMissoesAnteriores.clear();
+      for (const id of animadores.keys()) renderizador.removerMatrizesOssos(id);
+      animadores.clear();
+    }
+  });
 
   iniciarMouse(canvas);
 
@@ -201,6 +222,9 @@ async function iniciarJogo() {
   // Loop de renderização
 
   let tempoAnterior = null;
+  let inicioMenu = null;
+  let ultimoQuadroMenu = -Infinity;
+  const reduzirMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function desenharQuadro(tempoAtual) {
     try {
@@ -216,6 +240,17 @@ async function iniciarJogo() {
           : Math.min(Math.max((tempoAtual - tempoAnterior) / 1000, 0), 0.05);
 
       tempoAnterior = tempoAtual;
+
+      if (!hud) {
+        inicioMenu ??= tempoAtual;
+        if (tempoAtual - ultimoQuadroMenu < 1000 / 30) return;
+        ultimoQuadroMenu = tempoAtual;
+        const segundos = reduzirMovimento.matches ? 0 : (tempoAtual - inicioMenu) / 1000;
+        const cameraMenu = obterCameraMenu(segundos, canvas.clientWidth / Math.max(1, canvas.clientHeight));
+        renderizador.desenhar([], null, obterOrientacao(), [], [], undefined, cameraMenu);
+        return;
+      }
+      inicioMenu = null;
 
       // Missões do jogador
 
@@ -418,9 +453,11 @@ async function iniciarJogo() {
     //estadoAnteriorMissoes.set(id, missao.concluida);
   }
   // Inicia o loop uma única vez.
+  menu.habilitar();
   requestAnimationFrame(desenharQuadro);
 }
 
 iniciarJogo().catch((erro) => {
+  menu.mostrarFalhaAoCarregar();
   console.error("Erro ao iniciar o jogo:", erro);
 });

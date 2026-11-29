@@ -5,6 +5,7 @@ import { stat, realpath } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { Jogo, CONFIGURACAO } from './jogo.js';
+import { validarNomeJogador } from '../compartilhado/nomeJogador.js';
 
 const PORTA = Number(process.env.PORT || 3000);
 const jogo = new Jogo();
@@ -54,6 +55,7 @@ function localizarArquivo(url) {
   // Arquivos compartilhados mantêm suas URLs antigas
   const compartilhados = [
     'mapa.js',
+    'nomeJogador.js',
     'constantesTasks.js',
     'estruturaPredio.js',
     'catalogoNC2A.js',
@@ -180,19 +182,31 @@ function transmitirEstado() {
 }
 
 servidorWebSocket.on('connection', conexao => {
-  const jogador = jogo.adicionarJogador(conexao);
-  if (!jogador) {
-    conexao.close(1013, 'Sala cheia');
-    return;
-  }
-
-  console.log(`Jogador ${jogador.id} conectado (cubo ${jogador.cubo + 1})`);
-  conexao.send(JSON.stringify({ tipo: 'boas-vindas', id: jogador.id }));
-  transmitirEstado();
+  let jogador = null;
+  const prazoEntrada = setTimeout(() => conexao.close(1008, 'Tempo de entrada esgotado'), 10_000);
 
   conexao.on('message', dadosRecebidos => {
+    if (conexao.readyState !== WebSocket.OPEN) return;
     try {
       const mensagem = JSON.parse(dadosRecebidos.toString());
+
+      if (!jogador) {
+        if (mensagem?.tipo !== 'entrar') return;
+        const { nome } = validarNomeJogador(mensagem.nome);
+        if (!nome) {
+          conexao.close(1008, 'Nome inválido');
+          return;
+        }
+        jogador = jogo.adicionarJogador(conexao, nome);
+        if (!jogador) {
+          conexao.close(1013, 'Sala cheia');
+          return;
+        }
+        clearTimeout(prazoEntrada);
+        conexao.send(JSON.stringify({ tipo: 'boas-vindas', id: jogador.id }));
+        transmitirEstado();
+        return;
+      }
 
       if (mensagem?.tipo === 'entrada') {
         jogo.receberEntrada(jogador.id, mensagem);
@@ -222,13 +236,15 @@ servidorWebSocket.on('connection', conexao => {
   });
 
   conexao.on('close', () => {
+    clearTimeout(prazoEntrada);
+    if (!jogador) return;
     jogo.removerJogador(jogador.id);
     console.log(`Jogador ${jogador.id} desconectado`);
     transmitirEstado();
   });
 
   conexao.on('error', erro => {
-    console.error(`WebSocket ${jogador.id}: ${erro.message}`);
+    console.error(`WebSocket ${jogador?.id ?? 'aguardando entrada'}: ${erro.message}`);
   });
 });
 
