@@ -1,0 +1,12 @@
+# Blender 5.3.0 MTL File: 'None'
+# www.blender.org
+
+newmtl Material_0
+Ns 39.999996
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd -o 0.0018796921 -14.942587 0 -s 15.942324 15.940599 1 textures/Image_0.webp
