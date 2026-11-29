@@ -418,7 +418,7 @@ export class Jogo {
         const agora = Date.now();
 
         const posicoesIniciais = [
-            { x: 27.5, y: 0, z: 2.5 },
+            { x: 27.5, y: 4.3, z: 2.5 },
             { x: 29.0, y: 0, z: 2.5 },
             { x: 23.5, y: 0, z: 2.5 },
             { x: 35.0, y: 0, z: 2.5 }

@@ -6,6 +6,7 @@ const MIN_Z = -16;
 const LARGURA = 384;
 const PROFUNDIDADE = 128;
 const MAX_FONTES = 4;
+const ALTURA_PAVIMENTO = 4;
 
 export function prepararIluminacao({ luminarias, zonas }) {
     const larguraFontes = Math.max(1, luminarias.length);
@@ -81,6 +82,9 @@ uniform bool uEnergiaLigada;
 uniform bool uLanternaLigada[2];
 uniform vec3 uPosicaoLanterna[2];
 uniform vec3 uDirecaoLanterna[2];
+vec3 normalizarDirecao(vec3 vetor) {
+    return vetor * inversesqrt(max(dot(vetor, vetor), 1e-8));
+}
 
 vec3 aplicarLuzes(vec3 posicao, vec3 normal, vec3 difusa, vec3 ambiente,
                   vec3 especular, float brilho, vec3 paraCamera) {
@@ -113,16 +117,16 @@ vec3 aplicarLuzes(vec3 posicao, vec3 normal, vec3 difusa, vec3 ambiente,
 
     if (!uEnergiaLigada) return resultado;
 
-    // A face que olha para dentro usa as fontes do lado interno da parede.
-    vec3 amostra = posicao + normal * 0.13;
-    ivec2 celula = ivec2(floor((amostra.xz - vec2(${MIN_X}.0, ${MIN_Z}.0)) / ${CELULA}));
-    if (amostra.y < -0.15 || amostra.y > 8.02 ||
+    // A normal escolhe o lado da parede em X/Z. A altura real separa as lajes.
+    vec2 amostra = posicao.xz + normal.xz * 0.13;
+    ivec2 celula = ivec2(floor((amostra - vec2(${MIN_X}.0, ${MIN_Z}.0)) / ${CELULA}));
+    if (posicao.y < -0.15 || posicao.y > 8.02 ||
         any(lessThan(celula, ivec2(0))) ||
         any(greaterThanEqual(celula, ivec2(${LARGURA}, ${PROFUNDIDADE})))) {
         return resultado;
     }
 
-    if (amostra.y >= 4.0) celula.y += ${PROFUNDIDADE};
+    if (posicao.y >= ${ALTURA_PAVIMENTO}.0) celula.y += ${PROFUNDIDADE};
     uvec4 ids = texelFetch(uIndicesLuzes, celula, 0);
 
     for (int i = 0; i < ${MAX_FONTES}; ++i) {
@@ -139,9 +143,9 @@ vec3 aplicarLuzes(vec3 posicao, vec3 normal, vec3 difusa, vec3 ambiente,
         vec3 paraLuz = delta * inversesqrt(max(distancia2, 0.001));
         float queda = 1.0 - distancia2 / alcance2;
         float intensidade = fonte.w * queda * queda / (1.0 + 0.17 * distancia2);
-        float facho = 0.27 + 0.73 * smoothstep(-0.12, 0.74, paraLuz.y);
+        float facho = 0.12 + 0.88 * smoothstep(-0.10, 0.78, paraLuz.y);
         float incidencia = max(dot(normal, paraLuz), 0.0);
-        vec3 meio = normalize(paraLuz + paraCamera);
+        vec3 meio = normalizarDirecao(paraLuz + paraCamera);
         float reflexo = pow(max(dot(normal, meio), 0.0), clamp(brilho, 8.0, 96.0));
 
         resultado += corAlcance.rgb * intensidade * facho *

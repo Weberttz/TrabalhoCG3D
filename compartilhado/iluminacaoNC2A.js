@@ -32,29 +32,25 @@ function centros(min, max, quantidade) {
     return Array.from({ length: quantidade }, (_, i) => min + (i + 0.5) * intervalo);
 }
 
-function criarZona(andar, sala, limites, teto, tipo, pontos, setor = sala) {
-    return {
-        nivel: andar.nivel,
-        limites,
-        luminarias: pontos.map(([x, z], i) => ({
-            nome: `${andar.nome}_${setor}_luminaria_${i + 1}`,
-            andar: andar.nome,
-            sala,
-            modelo: tipo.modelo,
-            x,
-            y: teto - tipo.descidaModelo,
-            z,
-            solido: false,
-            interativo: false,
-            item: false,
-            luz: {
-                y: teto - tipo.descidaFonte,
-                cor: tipo.cor,
-                alcance: tipo.alcance,
-                intensidade: tipo.intensidade
-            }
-        }))
-    };
+function criarLuminarias(andar, sala, teto, tipo, pontos, setor = sala) {
+    return pontos.map(([x, z], i) => ({
+        nome: `${andar.nome}_${setor}_luminaria_${i + 1}`,
+        andar: andar.nome,
+        sala,
+        modelo: tipo.modelo,
+        x,
+        y: teto - tipo.descidaModelo,
+        z,
+        solido: false,
+        interativo: false,
+        item: false,
+        luz: {
+            y: teto - tipo.descidaFonte,
+            cor: tipo.cor,
+            alcance: tipo.alcance,
+            intensidade: tipo.intensidade
+        }
+    }));
 }
 
 export function gerarIluminacaoNC2A(andares) {
@@ -69,18 +65,16 @@ export function gerarIluminacaoNC2A(andares) {
             ['CorredorLeste', 7, 45]
         ];
 
-        for (const [setor, minX, maxX] of setores) {
+        const luminariasCorredor = setores.flatMap(([setor, minX, maxX]) => {
             const pontos = centros(minX, maxX, Math.ceil((maxX - minX) / 6)).map(x => [x, 0]);
             if (terreo && setor === 'CorredorCentral') pontos.push([-6, 2.35]);
-            const zona = criarZona(andar, 'Corredor', { minX, maxX, minZ: -4, maxZ: 4 },
-                teto, PLAFON, pontos, setor);
-            zonas.push(zona);
-
-            if (terreo && setor === 'CorredorCentral') {
-                // O recuo sob o vão recebe luz dos plafons da borda da laje.
-                zonas.push({ ...zona, limites: { minX: -10, maxX: -1, minZ: 4, maxZ: 12 } });
-            }
-        }
+            return criarLuminarias(andar, 'Corredor', teto, PLAFON, pontos, setor);
+        });
+        const zonaCorredor = { nivel: andar.nivel, luminarias: luminariasCorredor };
+        // As divisões do corredor não interrompem a luz à passagem pelas portas.
+        zonas.push({ ...zonaCorredor, limites: { minX: -45, maxX: 45, minZ: -4, maxZ: 4 } });
+        // O vão recebe os plafons do lado da laje em que estiver a superfície.
+        zonas.push({ ...zonaCorredor, limites: { minX: -10, maxX: -1, minZ: 4, maxZ: 12 } });
 
         for (const sala of andar.salas.filter(sala => sala.area)) {
             const { minX, maxX, minZ, maxZ } = sala.area;
@@ -88,16 +82,19 @@ export function gerarIluminacaoNC2A(andares) {
             const google = terreo && sala.nome === 'Google';
 
             if (google) {
-                zonas.push(criarZona(andar, sala.nome, limites, teto, PENDENTE_GOOGLE, [
+                const pontos = [
                     [7.4, -8.15], [12.4, -9.83], [12.51, -6.65], [17.6, -8.15]
-                ]));
+                ];
+                const luminarias = criarLuminarias(andar, sala.nome, teto, PENDENTE_GOOGLE, pontos);
+                zonas.push({ nivel: andar.nivel, limites, luminarias });
                 continue;
             }
 
             const xs = centros(minX, maxX, Math.ceil((maxX - minX) / 7.8));
             const zs = centros(minZ, maxZ, sala.categoria === 'banheiro' ? 1 : 2);
-            zonas.push(criarZona(andar, sala.nome, limites, teto, BULBO,
-                xs.flatMap(x => zs.map(z => [x, z]))));
+            const pontos = xs.flatMap(x => zs.map(z => [x, z]));
+            const luminarias = criarLuminarias(andar, sala.nome, teto, BULBO, pontos);
+            zonas.push({ nivel: andar.nivel, limites, luminarias });
         }
     }
 

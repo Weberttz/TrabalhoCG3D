@@ -103,8 +103,8 @@ void main() {
       corEspecular *= texture(uMapaEspecular, vTextura).rgb;
     }
 
-    vec3 normal = normalize(vNormal);
-    vec3 paraCamera = normalize(uPosicaoCamera - vPosicaoMundo);
+    vec3 normal = normalizarDirecao(vNormal);
+    vec3 paraCamera = normalizarDirecao(uPosicaoCamera - vPosicaoMundo);
     if (uOpacidade < 1.0 && !gl_FrontFacing) normal = -normal;
     vec3 resultado;
     if (uExterior) {

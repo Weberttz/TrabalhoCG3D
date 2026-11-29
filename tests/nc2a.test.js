@@ -362,7 +362,47 @@ test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fo
             assert.equal(luminarias[id - 1].andar, andar.nome);
             assert.ok(dados[(id - 1) * 4 + 3] > 0);
         }
+
+        const zonaEm = (x, z) => zonas.find(({ nivel: n, limites }) =>
+            n === nivel && x >= limites.minX && x < limites.maxX && z >= limites.minZ && z < limites.maxZ
+        );
+        const fontesCorredor = zonaEm(0, 0).luminarias;
+        for (const [x, z] of [[-11, 0], [8, 0], [-5, 5]]) {
+            assert.equal(zonaEm(x, z).luminarias, fontesCorredor);
+        }
+        assert.ok(zonaEm(13, -8).luminarias.every(luminaria => luminaria.sala !== 'Corredor'));
     }
+});
+
+test('a laje tem duas superfícies sem sobreposição e conserva o vão da escada', async () => {
+    const nc2a = await lerModeloComMateriais('nc2a.obj');
+    const laje = nc2a.malhas.filter(malha => malha.nomeObjeto === 'Andar01__Predio__Est__ChaoSemCol');
+    const piso = laje.find(malha => malha.normais[1] > 0.9);
+    const teto = laje.find(malha => malha.normais[1] < -0.9);
+    assert.ok(piso && teto);
+    assert.equal(teto.material, 'Forro');
+    for (const [malha, sentido] of [[piso, 1], [teto, -1]]) {
+        const triangulos = [];
+        for (let i = 0; i < malha.posicoes.length; i += 9) {
+            const [ax, ay, az, bx, by, bz, cx, cy, cz] = malha.posicoes.slice(i, i + 9);
+            assert.ok([ay, by, cy].every(y => (y - 4) * sentido > 0.01));
+            const areaOrientada = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+            assert.ok(areaOrientada * sentido > 0);
+            triangulos.push({ pontos: [[ax, az], [bx, bz], [cx, cz]], area: Math.abs(areaOrientada) / 2 });
+        }
+        // Área projetada do contorno original, descontado o vão.
+        assert.ok(Math.abs(triangulos.reduce((total, t) => total + t.area, 0) - 2253.7788) < 0.01);
+        const cobertura = (x, z) => triangulos.filter(({ pontos }) => pontos.every(([ax, az], i) => {
+            const [bx, bz] = pontos[(i + 1) % 3];
+            return sentido * ((bz - az) * (x - ax) - (bx - ax) * (z - az)) > 0;
+        })).length;
+        for (const [x, z] of [[-27, 9.15], [14, 9.7], [-5.6, 3.72], [5.2, -8.4]]) {
+            assert.equal(cobertura(x, z), 1, `${x}, ${z}`);
+        }
+        assert.equal(cobertura(-5.6, 8.25), 0);
+    }
+    const forro = nc2a.malhas.find(malha => malha.nomeObjeto === 'Andar01__Predio__Est__ForroSemCol');
+    assert.ok(forro.posicoes.every((valor, i) => i % 3 !== 1 || valor < 8));
 });
 
 test('as cadeiras de aula preservadas usam pés no piso e textura UV', async () => {
