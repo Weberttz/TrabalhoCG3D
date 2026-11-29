@@ -19,7 +19,6 @@ const MATERIAIS_EXTERIORES_NC2A = new Set([
   "CorBege",
   "AzulejoBege",
   "cinzaColuna",
-  "CorExterna",
 ]);
 
 const UV_RADIO = {
