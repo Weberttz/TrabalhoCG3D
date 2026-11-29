@@ -284,10 +284,11 @@ export function obterObjetoInterativoProximo(
         if (objeto.visivel === false) continue;
         if (objeto.item && objeto.podePegar === false) continue;
         if (!objeto.interativo && !objeto.item) continue;
+        if (jogador.andar && objeto.andar && objeto.andar !== jogador.andar) continue;
 
         // Vetor do jogador até o objeto.
-        const dx = objeto.x - jogador.x;
-        const dz = objeto.z - jogador.z;
+        const dx = (objeto.posicao?.x ?? objeto.x) - jogador.x;
+        const dz = (objeto.posicao?.z ?? objeto.z) - jogador.z;
 
         const distancia = Math.hypot(dx, dz);
 

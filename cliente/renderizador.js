@@ -9,6 +9,7 @@ const caminhosTexturas = {
   "office-chair.obj": "/texturas/office-chair_body_basecolor.jpg",
   "radio.obj": "/texturas/radio_textura.jpg",
   "lousa.obj": "/texturas/lousa_textura.jpg",
+  "pufe.obj": "/texturas/pufe_textura.webp",
 };
 
 const ESCALA_V_RADIO = 15.9874773;
@@ -321,7 +322,7 @@ function escalaUniforme(s) {
   ]);
 }
 
-export function criarRenderizador(canvas, modelos, personagemGLB = null) {
+export function criarRenderizador(canvas, modelos, personagensGLB = []) {
   const gl = canvas.getContext("webgl2", { antialias: true });
 
   if (!gl) {
@@ -587,9 +588,9 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
     carregarTexturasMateriais(gl, modelo);
   }
 
-  const desenhadorPersonagem = personagemGLB
-    ? criarDesenhadorGLB(gl, personagemGLB, iluminacao)
-    : null;
+  const desenhadoresPersonagens = personagensGLB.map(personagemGLB =>
+    criarDesenhadorGLB(gl, personagemGLB, iluminacao)
+  );
 
   const matrizesOssosPorJogador = new Map();
   const angulosPortas = new Map();
@@ -773,6 +774,7 @@ export function criarRenderizador(canvas, modelos, personagemGLB = null) {
         // Não desenha nosso próprio corpo na câmera FPS.
         if (jogador.id === meuId) continue;
 
+        const desenhadorPersonagem = desenhadoresPersonagens[jogador.cubo];
         const matrizesJogador = matrizesOssosPorJogador.get(String(jogador.id));
 
         if (desenhadorPersonagem && matrizesJogador) {

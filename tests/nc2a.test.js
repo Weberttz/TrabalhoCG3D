@@ -74,6 +74,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
 
     assert.equal(new Set(objetos.map(objeto => objeto.nome)).size, objetos.length);
     for (const andar of PREDIO_NC2A.andares) {
+        assert.equal(new Set(andar.salas.map(sala => sala.nome)).size, andar.salas.length);
         for (const sala of andar.salas) {
             const moveis = mobilia.filter(objeto => objeto.andar === andar.nome && objeto.sala === sala.nome);
             const vazia = sala.categoria === 'circulacao' ||
@@ -591,7 +592,7 @@ test('a colisão acompanha a mesa girada e a escala da lousa', () => {
     assert.equal(jogo.podeOcupar(superior, quadro.x, quadro.z + 0.4), true);
 });
 
-test('dois jogadores entram na Sala 002 e alcançam os objetivos', () => {
+test('dois jogadores completam as missões e controlam o rádio no CAIS', () => {
     const primeiro = jogo.adicionarJogador(null);
     const segundo = jogo.adicionarJogador(null);
     assert.ok(primeiro && segundo);
@@ -602,41 +603,95 @@ test('dois jogadores entram na Sala 002 e alcançam os objetivos', () => {
         assert.ok(Math.hypot(jogador.x - x, jogador.z - z) < EPSILON, `Destino (${x}, ${z})`);
     }
 
+    function mirar(jogador, { x, z }) {
+        jogador.anguloHorizontal = Math.atan2(x - jogador.x, jogador.z - z);
+    }
+
+    function interagir(jogador, objeto) {
+        mirar(jogador, objeto.posicao);
+        assert.ok(jogo.interagirComObjetoProximo(jogador.id), objeto.nome);
+    }
+
+    const { lixo01, lixeira01, ferramenta01, chave01 } = jogo.andar.salas.Sala002.objetos;
+    const radio = jogo.andar.salas.CAIS.objetos.radio01;
+    const porta = jogo.portas.get('Andar00__Sala002__Int__Porta.002');
+
     primeiro.anguloHorizontal = Math.PI;
     assert.ok(jogo.alternarPorta(primeiro.id, 'Andar00__Sala002__Int__Porta'));
     caminhar(primeiro, 27.55, 6.3);
-    caminhar(primeiro, 27.68, 8.68);
+    caminhar(primeiro, 26.4, 6.3);
     jogo.atualizar(0);
     assert.equal(primeiro.sala, 'Sala002');
 
     const lixo = jogo.tasks.get('task_lixo_sala002');
-    assert.ok(jogo.interagirComObjetoProximo(primeiro.id));
+    interagir(primeiro, lixo01);
+    assert.equal(primeiro.itemSegurado, 'lixo01');
     assert.equal(lixo.jogadorId, primeiro.id);
-
-    caminhar(primeiro, 27.68, 9.90);
-    assert.ok(jogo.interagirComObjetoProximo(primeiro.id));
-    assert.equal(jogo.radio.ligado, true);
-    caminhar(primeiro, 27.65, 10.94);
-    assert.ok(jogo.interagirComObjetoProximo(primeiro.id));
-    assert.equal(primeiro.itemSegurado, 'blocoTeste01');
-    assert.ok(jogo.soltarItemJogador(primeiro.id));
-
-    caminhar(primeiro, 27.65, 11.42);
+    caminhar(primeiro, 27.68, 6.35);
+    caminhar(primeiro, 27.68, 11.42);
     caminhar(primeiro, 29.85, 11.42);
-    assert.ok(jogo.interagirComObjetoProximo(primeiro.id));
+    interagir(primeiro, lixeira01);
     assert.equal(lixo.status, 'concluida');
+    assert.equal(lixo01.podePegar, false);
+    assert.equal(primeiro.itemSegurado, null);
 
     caminhar(primeiro, 27.68, 11.42);
-    caminhar(primeiro, 27.68, 6.35);
-    caminhar(primeiro, 25.55, 6.35);
-    caminhar(segundo, 27.55, 2.5);
-    caminhar(segundo, 27.55, 6.35);
-    caminhar(segundo, 29.85, 6.35);
+    const conserto = jogo.tasks.get('task_conserto_sala002');
+    interagir(primeiro, ferramenta01);
+    assert.equal(primeiro.itemSegurado, 'ferramenta01');
+    primeiro.y = 4.01;
+    jogo.atualizar(0.05);
+    assert.equal(conserto.progresso, 0);
+    primeiro.y = 0;
 
-    for (let passo = 0; passo < 61; passo++) {
+    for (let passo = 0; passo < 81; passo++) {
         jogo.atualizar(0.05);
     }
+    assert.equal(conserto.status, 'concluida');
+    assert.ok(jogo.soltarItemJogador(primeiro.id));
 
-    assert.equal(jogo.tasks.get(`task_energia_${primeiro.id}`).status, 'concluida');
-    assert.equal(jogo.tasks.get(`task_energia_${segundo.id}`).status, 'concluida');
+    caminhar(primeiro, 27.68, 7.6);
+    interagir(primeiro, chave01);
+    assert.equal(primeiro.itemSegurado, 'chave01');
+    const destrancar = jogo.tasks.get('task_abrir_porta_02');
+    assert.equal(destrancar.jogadorId, primeiro.id);
+
+    caminhar(segundo, porta.x, 2.5);
+    mirar(segundo, porta);
+    assert.equal(jogo.alternarPorta(segundo.id, porta.nome), false);
+    assert.equal(jogo.podeOcupar(segundo, porta.x, porta.z), false);
+    assert.equal(porta.ultimaInteracaoEm, 0);
+
+    caminhar(segundo, porta.x, -2.5);
+    const portaCais = jogo.portas.get('Andar00__Sala002__Int__Porta.003');
+    caminhar(segundo, portaCais.x, -2.5);
+    mirar(segundo, portaCais);
+    assert.ok(jogo.alternarPorta(segundo.id, portaCais.nome));
+    caminhar(segundo, portaCais.x, -6.45);
+    caminhar(segundo, radio.posicao.x, -6.45);
+    jogo.atualizar(0);
+    assert.equal(segundo.sala, 'CAIS');
+    interagir(segundo, radio);
+    assert.equal(jogo.radio.ligado, true);
+    assert.ok(jogo.proximaMusicaRadio(segundo.id));
+    assert.equal(jogo.radio.indice, 1);
+    assert.equal(jogo.proximaMusicaRadio(primeiro.id), false);
+
+    caminhar(primeiro, 27.55, 2.5);
+    caminhar(primeiro, porta.x, 2.5);
+    mirar(primeiro, porta);
+    assert.ok(jogo.alternarPorta(primeiro.id, porta.nome));
+    assert.equal(destrancar.status, 'concluida');
+    caminhar(primeiro, porta.x, 5.45);
+
+    jogo.removerJogador(primeiro.id);
+    assert.equal(jogo.tasks.get(destrancar.id).status, 'concluida');
+    caminhar(segundo, radio.posicao.x, -5.25);
+    caminhar(segundo, portaCais.x, -5.25);
+    caminhar(segundo, portaCais.x, 2.5);
+    caminhar(segundo, porta.x, 2.5);
+    mirar(segundo, porta);
+    porta.ultimaInteracaoEm = 0;
+    assert.ok(jogo.alternarPorta(segundo.id, porta.nome));
+    assert.equal(porta.aberta, false);
 });

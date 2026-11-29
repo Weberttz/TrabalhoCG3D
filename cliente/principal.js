@@ -4,13 +4,22 @@ import {
   obterObjetoInterativoProximo,
 } from "./mapa.js";
 import { lerTeclas, configurarInteracao, configurarDrop } from "./teclado.js";
-import { enviarTeclas, enviarInteracao, obterSessao, enviarTrocaRadio, enviarDrop, enviarInteracaoPorta } from "./rede.js";
+import {
+  configurarAtualizacaoEstado,
+  enviarTeclas,
+  enviarInteracao,
+  obterSessao,
+  enviarTrocaRadio,
+  enviarDrop,
+  enviarInteracaoPorta,
+} from "./rede.js";
 import { criarRenderizador } from './renderizador.js';
 import { iniciarMouse, obterOrientacao } from './mouse.js';
 import { leitorOBJ } from './leitorOBJ.js';
 import { carregarGLB } from './leitorGLB.js';
 import { criarHUD } from './hud.js';
 import { criarAnimadorGLB } from './animador.js';
+import { criarEfeitosSonoros } from "./efeitosSonoros.js";
 import { criarRadio } from './radio.js';
 import { leitorMTL } from "./leitorMTL.js";
 
@@ -41,7 +50,8 @@ async function carregarModelos() {
 function obterNomeMissao(task) {
   const nomes = {
     task_lixo_sala002: "Recolher o lixo da Sala 002",
-    task_energia_1: "Restaurar a energia",
+    task_conserto_sala002: "Consertar o equipamento da Sala 002",
+    task_abrir_porta_02: "Destrancar a porta da Sala 002.002",
   };
 
   return (
@@ -77,33 +87,34 @@ async function iniciarJogo() {
   let idsMissoesAnteriores = new Set();
 
   const hud = criarHUD();
+  const efeitosSonoros = criarEfeitosSonoros();
+  window.addEventListener('keydown', efeitosSonoros.habilitarAudio);
+  window.addEventListener('pointerdown', efeitosSonoros.habilitarAudio);
 
   // Carrega modelos estáticos.
   const modelos = await carregarModelos();
 
-  // Carrega personagem animado.
-  const personagemGLB = await carregarGLB(
+  // O servidor mantém o mesmo slot enquanto o jogador está conectado.
+  const caminhosPersonagens = [
     "./modelosGLB/personagem_textura.glb",
-  );
-
-  console.log(
-    "Animações disponíveis:",
-    personagemGLB.animacoes.map((animacao) => animacao.name),
-  );
+    "./modelosGLB/cientista-animado.glb",
+  ];
+  const personagensGLB = await Promise.all(caminhosPersonagens.map(carregarGLB));
 
   // Um animador por jogador remoto.
   const animadores = new Map();
 
   const canvas = document.getElementById("jogo");
 
-  const renderizador = criarRenderizador(canvas, modelos, personagemGLB);
-
-  // Inicializa os controles apenas uma vez.
-  const radio = criarRadio(
-    '/audios/Reflections.mp3',
-    '/audios/DoIWannaKnow.mp3',
-    '/audios/DarkRed.mp3',
-  );
+  const renderizador = criarRenderizador(canvas, modelos, personagensGLB);
+  const objetosInterativos = obterObjetosMapa()
+    .filter(objeto => objeto.interativo && !objeto.item);
+  const radio = criarRadio(objetosInterativos.find(objeto => objeto.nome === 'radio01'));
+  configurarAtualizacaoEstado((estado, meuId) => {
+    efeitosSonoros.atualizar(estado, meuId);
+    const ouvinte = estado.jogadores.find(jogador => jogador.id === meuId);
+    radio.sincronizar(estado.radio, ouvinte);
+  });
 
   let objetoInterativoAtual = null;
 
@@ -125,11 +136,8 @@ async function iniciarJogo() {
     }
     // O servidor decide qual objeto foi acionado.
     enviarInteracao();
-
-    configurarDrop(() => {
-      enviarDrop();
-    });
   });
+  configurarDrop(enviarDrop);
 
   // T solicita a próxima música ao servidor.
   window.addEventListener('keydown', evento => {
@@ -159,9 +167,6 @@ async function iniciarJogo() {
     enviarTrocaRadio();
   });
 
-  const objetosInterativos = obterObjetosMapa()
-    .filter(objeto => objeto.interativo && !objeto.item);
-
   // Envio de teclas para o servidor
   setInterval(() => {
     const { anguloHorizontal } = obterOrientacao();
@@ -176,9 +181,6 @@ async function iniciarJogo() {
   function desenharQuadro(tempoAtual) {
     try {
       const { meuId, estado } = obterSessao();
-
-      // Atualiza a reprodução local conforme o estado global.
-      radio.sincronizar(estado?.radio);
 
       const jogadores = estado?.jogadores ?? [];
 
@@ -240,7 +242,21 @@ async function iniciarJogo() {
       // Atualiza a lista de missões do HUD.
       hud.atualizarMissoes(minhasMissoes);
 
-      // Interação com os objetos
+      const taskEmProgresso = (estado?.tasks ?? []).find(
+        task =>
+          String(task.jogadorId) === String(meuId) &&
+          task.status === 'em_andamento' &&
+          task.estaCarregando === true
+      );
+
+      hud.atualizarProgressoTask(
+        taskEmProgresso
+          ? {
+              titulo: 'Consertando equipamento...',
+              progresso: taskEmProgresso.progresso
+            }
+          : null
+      );
       // Interação com os objetos
       const direcaoOlhar = {
         x: Math.sin(anguloHorizontal),
@@ -252,7 +268,12 @@ async function iniciarJogo() {
           String(jogador.id) === String(meuId)
       );
 
-      const itensServidor = (estado?.itens ?? []).map(item => ({
+      const itens = estado?.itens ?? [];
+      const jaSegurandoAlgo = itens.some(
+        item => String(item.seguradoPor) === String(meuId)
+      );
+
+      const itensServidor = jaSegurandoAlgo ? [] : itens.map(item => ({
         ...item,
         item: true,
         interativo: item.visivel && item.podePegar,
@@ -291,6 +312,8 @@ async function iniciarJogo() {
         }
 
         const id = String(jogador.id);
+        const personagemGLB = personagensGLB[jogador.cubo];
+        if (!personagemGLB) continue;
 
         idsAtivos.add(id);
 
@@ -298,9 +321,7 @@ async function iniciarJogo() {
 
         // Cria o animador uma única vez.
         if (!animador) {
-          animador = criarAnimadorGLB(
-            personagemGLB
-          );
+          animador = criarAnimadorGLB(personagemGLB);
 
           animador.tocar('Idle');
 

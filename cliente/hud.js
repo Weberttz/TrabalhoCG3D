@@ -63,6 +63,16 @@ export function criarHUD() {
             </div>
         </div>
 
+        <div id="hud-progresso-task" class="nc2a-progresso-task" hidden>
+            <div class="nc2a-progresso-cabecalho">
+                <span id="hud-progresso-titulo">Consertando...</span>
+                <span id="hud-progresso-porcentagem">0%</span>
+            </div>
+            <div class="nc2a-progresso-trilha">
+                <div id="hud-progresso-barra" class="nc2a-progresso-barra"></div>
+            </div>
+        </div>
+
         <div class="nc2a-hotbar" aria-label="Barra de itens">
             <div class="nc2a-slot" data-slot="1"><span class="nc2a-slot-numero">1</span><span class="nc2a-slot-item"></span></div>
             <div class="nc2a-slot" data-slot="2"><span class="nc2a-slot-numero">2</span><span class="nc2a-slot-item"></span></div>
@@ -112,6 +122,10 @@ export function criarHUD() {
     const toast = hud.querySelector('#hud-toast-missao');
     const slots = [...hud.querySelectorAll('.nc2a-slot')];
     const comandoRadio = hud.querySelector('#hud-comando-radio');
+    const boxProgresso = hud.querySelector('#hud-progresso-task');
+    const tituloProgresso = hud.querySelector('#hud-progresso-titulo');
+    const textoPorcentagem = hud.querySelector('#hud-progresso-porcentagem');
+    const barraProgresso = hud.querySelector('#hud-progresso-barra');
 
     let missoesVisiveis = true;
     let assinaturaMissoes = null;
@@ -124,6 +138,19 @@ export function criarHUD() {
         painelMissoes.classList.toggle('nc2a-recolhido', !missoesVisiveis);
         botaoMissoes.setAttribute('aria-expanded', String(missoesVisiveis));
         setaMissoes.textContent = missoesVisiveis ? '▾' : '▸';
+    }
+
+    function atualizarProgressoTask(taskAtiva) {
+        if (!taskAtiva) {
+            boxProgresso.hidden = true;
+            return;
+        }
+
+        const percentual = Math.max(0, Math.min(100, Math.round((taskAtiva.progresso ?? 0) * 100)));
+        tituloProgresso.textContent = taskAtiva.titulo ?? 'Consertando equipamento...';
+        textoPorcentagem.textContent = `${percentual}%`;
+        barraProgresso.style.width = `${percentual}%`;
+        boxProgresso.hidden = false;
     }
 
     botaoMissoes.addEventListener('click', alternarMissoes);
@@ -310,6 +337,7 @@ export function criarHUD() {
         mostrarConclusaoMissao,
         atualizarInventario,
         selecionarSlot,
+        atualizarProgressoTask,
 
         // O painel é permanente, não modal: não deve bloquear as interações do jogo.
         estaComMissoesAbertas: () => false,
