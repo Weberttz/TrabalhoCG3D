@@ -657,7 +657,8 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
   const matrizesOssosPorJogador = new Map();
   const angulosPortas = new Map();
-  let ultimoQuadroPortas = performance.now();
+  let alturasVisuais = new Map();
+  let ultimoQuadro = performance.now();
 
   return {
     definirMatrizesOssos(id, matrizes) {
@@ -684,14 +685,27 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
       const largura = Math.floor(canvas.clientWidth * escalaTela);
       const altura = Math.floor(canvas.clientHeight * escalaTela);
 
-      const agoraPortas = performance.now();
+      const agora = performance.now();
 
-      const deltaPortas = Math.min(
-        (agoraPortas - ultimoQuadroPortas) / 1000,
+      const deltaQuadro = Math.min(
+        (agora - ultimoQuadro) / 1000,
         0.05,
       );
 
-      ultimoQuadroPortas = agoraPortas;
+      ultimoQuadro = agora;
+
+      // Suaviza os degraus na câmera, nos personagens remotos e nas lanternas.
+      const alturasDoQuadro = new Map();
+      const interpolacao = 1 - Math.exp(-20 * deltaQuadro);
+      jogadores = jogadores.map(jogador => {
+        const alvo = jogador.y ?? 0;
+        const anterior = alturasVisuais.get(jogador.id) ?? alvo;
+        const diferenca = alvo - anterior;
+        const y = Math.abs(diferenca) > 0.5 ? alvo : anterior + diferenca * interpolacao;
+        alturasDoQuadro.set(jogador.id, y);
+        return { ...jogador, y };
+      });
+      alturasVisuais = alturasDoQuadro;
 
       const portasPorNome = new Map(portas.map((porta) => [porta.nome, porta]));
       const matrizesPortas = new Map();
@@ -853,7 +867,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
             // Animação gradual, aproximadamente 0,5 segundo.
             const diferenca = anguloAlvo - anguloAtual;
-            const passoMaximo = Math.PI * deltaPortas;
+            const passoMaximo = Math.PI * deltaQuadro;
 
             const novoAngulo =
               anguloAtual +
@@ -901,7 +915,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
       for (const jogador of jogadores) {
         // Não desenha nosso próprio corpo na câmera FPS.
-        if (jogador.id === meuId) continue;
+        if (jogador === meuJogador) continue;
 
         const desenhadorPersonagem = desenhadoresPersonagens[jogador.cubo];
         const matrizesJogador = matrizesOssosPorJogador.get(String(jogador.id));
@@ -942,7 +956,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
           );
         } else {
           // Cubo original enquanto o GLB não estiver disponível.
-          const matrizModelo = translacao(jogador.x, 0.4, jogador.z);
+          const matrizModelo = translacao(jogador.x, jogador.y + 0.4, jogador.z);
 
           const cor =
             jogador.cubo === 0 ? [0.16, 0.76, 0.94] : [1.0, 0.57, 0.22];

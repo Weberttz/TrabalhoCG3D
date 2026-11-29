@@ -449,11 +449,55 @@ test('o mobiliário dos dois andares deixa livres a circulação e o vão da esc
     assert.deepEqual(new Set(caixas.map(o => o.sala)), new Set(['Ldi', 'Lasid']));
 
     const estrutura = jogo.modelosColisao.get('nc2a.obj');
-    assert.ok(estrutura.nomesObjetos.includes('Andar00__Escada__Est__DegrausSemCol'));
+    assert.ok(estrutura.nomesObjetos.includes('Andar00__Escada__Est__PatamarSemCol'));
     for (const y of [0, 4]) {
         const jogador = { id: -1, x: -5.5, y, z: 0 };
         jogo.movimentarComColisao(jogador, 0, 3.4);
         assert.ok(Math.abs(jogador.z - 3.4) < EPSILON);
+    }
+});
+
+test('a escada liga os dois pisos pelos degraus e pelo patamar', () => {
+    const superior = jogo.adicionarJogador(null);
+    const terreo = jogo.adicionarJogador(null);
+    assert.ok(superior && terreo);
+    try {
+        assert.deepEqual([superior.y, superior.andar, terreo.y, terreo.andar], [4, 'Andar01', 0, 'Andar00']);
+        Object.assign(superior, { x: -3.1, z: 3.25 });
+        Object.assign(terreo, { x: -3.1, z: 9.3 });
+        const caminho = [
+            [-3.1, 3.25, 4], [-3.1, 4.3, 4], [-3.1, 5.2, 3.5], [-3.1, 7.2, 2.5],
+            [-3.1, 9.3, 2.1], [-7.7, 9.3, 2.1], [-7.7, 7.6, 1.9], [-7.7, 5.6, 0.9], [-7.7, 3.2, 0]
+        ];
+        for (const [x, z, y] of [...caminho, ...caminho.toReversed()]) {
+            jogo.movimentarComColisao(superior, x - superior.x, z - superior.z);
+            assert.ok(Math.hypot(superior.x - x, superior.z - z) < EPSILON, `${x}, ${z}`);
+            assert.ok(Math.abs(superior.y - y) < EPSILON, `Altura em ${x}, ${z}`);
+            jogo.atualizar(0);
+            const { jogadores } = jogo.criarEstado();
+            const remoto = jogadores.find(jogador => jogador.id === superior.id);
+            assert.equal(remoto.y, y);
+            assert.equal(remoto.andar, y >= 4 ? 'Andar01' : 'Andar00');
+            assert.equal(remoto.sala, z >= 4 ? 'Escada' : 'Corredor');
+            assert.ok(jogadores.some(jogador => jogador.id === terreo.id && jogador.y === 0));
+        }
+
+        // O jogador no corredor superior não atravessa o guarda-corpo.
+        Object.assign(superior, { x: -7.7, y: 4, z: 3.25 });
+        jogo.movimentarComColisao(superior, 0, 3);
+        assert.ok(superior.z < 3.7 && superior.y === 4);
+
+        // A divisória só permite trocar de lance no patamar, atrás dela.
+        Object.assign(superior, { x: -3.1, y: 3.1, z: 6.1 });
+        jogo.movimentarComColisao(superior, -4, 0);
+        assert.ok(superior.x > -5.2 && superior.y === 3.1);
+
+        // Jogadores em alturas diferentes podem ocupar a mesma projeção X/Z.
+        assert.ok(jogo.podeOcupar(superior, terreo.x, terreo.z, 2.1));
+        assert.equal(jogo.podeOcupar(superior, terreo.x, terreo.z, 0), false);
+    } finally {
+        jogo.removerJogador(superior.id);
+        jogo.removerJogador(terreo.id);
     }
 });
 
@@ -473,7 +517,23 @@ test('o NC2A tem acabamento externo bege e paredes internas brancas', async () =
     assert.ok(coluna.diffuse.every((cor, i) => cor < bege.diffuse[i]));
     assert.ok(modelo.malhas.filter(malha => /^Coluna/.test(malha.nomeObjeto))
         .every(malha => malha.material === 'cinzaColuna'));
-    assert.equal(modelo.materiais.AzulejoBege.diffuseMap, modelo.materiais.CorExterna.diffuseMap);
+    const azulejo = modelo.materiais.AzulejoBege;
+    assert.equal(azulejo.diffuseMap, '../texturas/parede_azulejo_branco.jpg');
+    const facesAzulejadas = modelo.malhas.filter(malha =>
+        modelo.materiais[malha.material].diffuseMap === azulejo.diffuseMap);
+    assert.ok(facesAzulejadas.length > 0);
+    for (const { posicoes, normais, nomeObjeto } of facesAzulejadas) {
+        for (let i = 0; i < posicoes.length; i += 3) {
+            const oeste = posicoes[i] < -45 && normais[i] < -0.9;
+            const lateral = Math.abs(posicoes[i + 2]) >= 12 && posicoes[i + 2] * normais[i + 2] > 11;
+            assert.ok(oeste || lateral, nomeObjeto);
+        }
+    }
+    const internas = modelo.malhas.filter(malha =>
+        malha.nomeObjeto === 'Andar00__Sala015__Est__ParedeEsquerda' &&
+        malha.normais.some((valor, i) => i % 3 === 0 && valor > 0.9));
+    assert.ok(internas.length > 0);
+    assert.ok(internas.every(malha => malha.material === 'ParedeBranca'));
 });
 
 test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outras portas brancas', async () => {
@@ -493,7 +553,7 @@ test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outr
     assert.equal(material.diffuseMap, '../texturas/porta_branca.jpg');
     await readFile(new URL(material.diffuseMap, modelo.biblioteca));
 
-    const azulejo = modelo.materiais.CorExterna;
+    const azulejo = modelo.materiais.AzulejoBege;
     assert.equal(azulejo.diffuseMap, '../texturas/parede_azulejo_branco.jpg');
     assert.deepEqual(azulejo.uvTransform.escala, [1, 1]);
     const telhado = modelo.malhas.find(malha => malha.nomeObjeto === 'Predio__TelhadoSemCol');
@@ -583,6 +643,8 @@ test('a interação no centro abre as portas duplas e conecta os setores do tér
     const jogador = jogo.adicionarJogador(null);
     const outro = jogo.adicionarJogador(null);
     assert.ok(jogador && outro);
+    jogador.y = 0;
+    jogo.localizarJogador(jogador);
 
     function caminhar(x, z) {
         jogo.movimentarComColisao(jogador, x - jogador.x, z - jogador.z);
@@ -669,6 +731,8 @@ test('dois jogadores completam as missões e controlam o rádio no CAIS', () => 
     const segundo = jogo.adicionarJogador(null);
     assert.ok(primeiro && segundo);
     assert.notEqual(primeiro.x, segundo.x);
+    primeiro.y = 0;
+    jogo.localizarJogador(primeiro);
 
     function caminhar(jogador, x, z) {
         jogo.movimentarComColisao(jogador, x - jogador.x, z - jogador.z);
