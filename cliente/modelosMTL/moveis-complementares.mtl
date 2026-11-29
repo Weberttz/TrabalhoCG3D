@@ -1,0 +1,59 @@
+newmtl chapa_azul
+Ka 0.320 0.390 0.440
+Kd 0.320 0.390 0.440
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl chapa_clara
+Ka 0.760 0.780 0.760
+Kd 0.760 0.780 0.760
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl metal
+Ka 0.650 0.680 0.690
+Kd 0.650 0.680 0.690
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl borracha
+Ka 0.140 0.150 0.160
+Kd 0.140 0.150 0.160
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl madeira
+Ka 0.560 0.370 0.220
+Kd 0.560 0.370 0.220
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl madeira_clara
+Ka 0.720 0.590 0.430
+Kd 0.720 0.590 0.430
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl tecido_roxo
+Ka 0.330 0.220 0.380
+Kd 0.330 0.220 0.380
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl tecido_assento
+Ka 0.420 0.300 0.480
+Kd 0.420 0.300 0.480
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl tela
+Ka 0.120 0.150 0.170
+Kd 0.120 0.150 0.170
+Ks 0.16 0.16 0.16
+Ns 35
+
+newmtl indicador
+Ka 0.250 0.650 0.380
+Kd 0.250 0.650 0.380
+Ks 0.16 0.16 0.16
+Ns 35

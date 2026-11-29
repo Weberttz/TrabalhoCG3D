@@ -77,7 +77,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
         assert.equal(new Set(andar.salas.map(sala => sala.nome)).size, andar.salas.length);
         for (const sala of andar.salas) {
             const moveis = mobilia.filter(objeto => objeto.andar === andar.nome && objeto.sala === sala.nome);
-            const vazia = sala.categoria === 'circulacao' ||
+            const vazia = sala.nome === 'Escada' ||
                 (sala.gerarMobiliario === false && sala.objetos.length === 0);
             if (vazia) {
                 assert.equal(moveis.length, 0, sala.nome);
@@ -89,9 +89,14 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
             const teto = piso === 0 ? 4 : 8;
             for (const [i, { nome, limites }] of moveis.entries()) {
                 assert.ok(limites.minY >= piso - EPSILON && limites.maxY <= teto + EPSILON, nome);
-                for (const eixo of ['X', 'Z']) {
-                    assert.ok(limites[`min${eixo}`] >= sala.area[`min${eixo}`] - EPSILON, nome);
-                    assert.ok(limites[`max${eixo}`] <= sala.area[`max${eixo}`] + EPSILON, nome);
+                if (sala.area) {
+                    for (const eixo of ['X', 'Z']) {
+                        assert.ok(limites[`min${eixo}`] >= sala.area[`min${eixo}`] - EPSILON, nome);
+                        assert.ok(limites[`max${eixo}`] <= sala.area[`max${eixo}`] + EPSILON, nome);
+                    }
+                } else {
+                    assert.ok(limites.maxZ <= -2.8 || limites.minZ >= 2.8, nome);
+                    assert.ok(limites.minZ >= -3.9 && limites.maxZ <= 3.9, nome);
                 }
                 for (const outro of moveis.slice(i + 1)) {
                     assert.ok(!sobrepoem(limites, outro.limites), `${nome} × ${outro.nome}`);
@@ -134,8 +139,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
 
 test('o térreo respeita as salas vazias e os assentos e equipamentos da planta', () => {
     const objetos = obterObjetosMapa().filter(objeto => objeto.andar === 'Andar00' && !objeto.luz);
-    const vazias = ['Sala015', 'Sala002.004', 'Inetsys', 'BanheiroFeminino',
-        'BanheiroMasculino', 'Ldi', 'Sala002.016'];
+    const vazias = ['Sala015', 'BanheiroFeminino', 'BanheiroMasculino'];
     for (const sala of vazias) {
         assert.ok(objetos.every(objeto => objeto.sala !== sala), sala);
     }
@@ -154,6 +158,13 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
     assert.equal(contar('Laura', 'office-chair-jogo.obj'), 12);
     assert.equal(contar('Google', 'mesa-google.obj'), 2);
     assert.equal(contar('Google', 'pufe.obj'), 8);
+    assert.equal(contar('Sala002.004', 'office-chair-jogo.obj'), 9);
+    assert.equal(contar('CAIS', 'cadeira.obj'), 12);
+    assert.equal(contar('CAIS', 'armario-alto.obj'), 4);
+    assert.equal(contar('CAIS', 'caneca.obj'), 1);
+    assert.equal(contar('Corredor', 'filtro.obj'), 1);
+    assert.equal(contar('Recepcao', 'extintor.obj'), 1);
+    for (const sala of ['Sala002.016', 'Inetsys']) assert.equal(contar(sala, 'computador.obj'), 1);
 
     const cadeiras = objetos.filter(objeto => objeto.sala === 'Google' && objeto.modelo === 'cadeira.obj');
     assert.equal(cadeiras.length, 16);
@@ -354,7 +365,7 @@ test('as luminárias ficam junto ao teto e cada pavimento recebe as próprias fo
     }
 });
 
-test('o pavimento superior usa cadeiras com apoio, pés no piso e textura UV', async () => {
+test('as cadeiras de aula preservadas usam pés no piso e textura UV', async () => {
     const arquivo = 'cadeira-aula-jogo.obj';
     const modelo = await lerModeloComMateriais(arquivo);
     assert.equal(modelo.malhas.length, 1);
@@ -370,19 +381,39 @@ test('o pavimento superior usa cadeiras com apoio, pés no piso e textura UV', a
         assert.ok(Math.abs(caixa.minimoZ + caixa.maximoZ) < EPSILON);
     }
 
-    const objetos = obterObjetosMapa();
-    for (const andar of PREDIO_NC2A.andares.filter(andar => andar.nivel > 0)) {
-        for (const sala of andar.salas.filter(sala => sala.categoria === 'aula')) {
-            const assentos = objetos.filter(objeto =>
-                objeto.sala === sala.nome && objeto.andar === andar.nome && objeto.modelo === arquivo
-            );
-            assert.equal(assentos.length, 6, sala.nome);
-            for (const cadeira of assentos) {
-                assert.equal(cadeira.y, sala.ancora.y, cadeira.nome);
-                assert.equal(cadeira.rotacaoY, sala.ancora.rotacaoY + Math.PI, cadeira.nome);
-                assert.equal(cadeira.solido, true, cadeira.nome);
-            }
-        }
+    const cadeiras = obterObjetosMapa().filter(objeto => objeto.modelo === arquivo);
+    assert.ok(cadeiras.length > 0);
+    for (const cadeira of cadeiras) {
+        assert.equal(cadeira.y, 0, cadeira.nome);
+        assert.equal(cadeira.solido, true, cadeira.nome);
+    }
+});
+
+test('o mobiliário dos dois andares deixa livres a circulação e o vão da escada', () => {
+    const objetos = obterObjetosMapa().filter(objeto => objeto.modelo && !objeto.luz);
+    const contar = (sala, modelo) => objetos.filter(o => o.andar === 'Andar01' && o.sala === sala && o.modelo === modelo).length;
+
+    for (const sala of ['Ladesc', 'Lamac', 'LabChain', 'Lagic']) assert.equal(contar(sala, 'computador.obj'), 1);
+    for (const [sala, quantidade] of Object.entries({ Incubauece: 4, GesadPesquisa: 8, Larces: 24, Secretaria: 3 })) {
+        assert.equal(contar(sala, 'computador.obj'), quantidade, sala);
+    }
+    for (const sala of PREDIO_NC2A.andares[1].salas.filter(sala => sala.categoria === 'aula')) {
+        assert.equal(contar(sala.nome, 'mesa-apoio-lab.obj'), 2, sala.nome);
+        assert.equal(contar(sala.nome, 'computador.obj'), ['Sala104', 'Sala106'].includes(sala.nome) ? 1 : 2, sala.nome);
+    }
+    assert.equal(contar('Larces', 'tv.obj'), 1);
+    assert.equal(contar('GesadPesquisa', 'rack-baixo.obj'), 1);
+    assert.equal(contar('Copa', 'geladeira.obj'), 1);
+    assert.equal(contar('Copa', 'filtro.obj'), 1);
+    const caixas = objetos.filter(o => o.modelo === 'caixa.obj');
+    assert.deepEqual(new Set(caixas.map(o => o.sala)), new Set(['Ldi', 'Lasid']));
+
+    const estrutura = jogo.modelosColisao.get('nc2a.obj');
+    assert.ok(estrutura.nomesObjetos.includes('Andar00__Escada__Est__DegrausSemCol'));
+    for (const y of [0, 4]) {
+        const jogador = { id: -1, x: -5.5, y, z: 0 };
+        jogo.movimentarComColisao(jogador, 0, 3.4);
+        assert.ok(Math.abs(jogador.z - 3.4) < EPSILON);
     }
 });
 
@@ -586,10 +617,11 @@ test('a colisão acompanha a mesa girada e a escala da lousa', () => {
 
     const superior = { id: -1, y: 4 };
     const quadro = obterObjetosMapa().find(objeto =>
-        objeto.sala === 'Sala104' && objeto.modelo === 'lousa.obj'
+        objeto.sala === 'GesadPesquisa' && objeto.modelo === 'lousa-terreo.obj'
     );
-    assert.equal(jogo.podeOcupar(superior, quadro.x, quadro.z + 0.345), false);
-    assert.equal(jogo.podeOcupar(superior, quadro.x, quadro.z + 0.4), true);
+    // Mede a folga na face da lousa voltada para o interior da sala.
+    assert.equal(jogo.podeOcupar(superior, quadro.x - 0.338, quadro.z + 1.06), false);
+    assert.equal(jogo.podeOcupar(superior, quadro.x - 0.36, quadro.z + 1.06), true);
 });
 
 test('dois jogadores completam as missões e controlam o rádio no CAIS', () => {
@@ -628,14 +660,16 @@ test('dois jogadores completam as missões e controlam o rádio no CAIS', () => 
     assert.equal(primeiro.itemSegurado, 'lixo01');
     assert.equal(lixo.jogadorId, primeiro.id);
     caminhar(primeiro, 27.68, 6.35);
-    caminhar(primeiro, 27.68, 11.42);
-    caminhar(primeiro, 29.85, 11.42);
+    caminhar(primeiro, 29.85, 6.35);
+    caminhar(primeiro, 29.85, 5.35);
     interagir(primeiro, lixeira01);
     assert.equal(lixo.status, 'concluida');
     assert.equal(lixo01.podePegar, false);
     assert.equal(primeiro.itemSegurado, null);
 
-    caminhar(primeiro, 27.68, 11.42);
+    caminhar(primeiro, 29.85, 6.35);
+    caminhar(primeiro, 27.68, 6.35);
+    caminhar(primeiro, 27.68, 10.35);
     const conserto = jogo.tasks.get('task_conserto_sala002');
     interagir(primeiro, ferramenta01);
     assert.equal(primeiro.itemSegurado, 'ferramenta01');

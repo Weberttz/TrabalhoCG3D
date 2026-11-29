@@ -6,6 +6,18 @@ const cadeira = (id, dx, dz, rotacaoY = 0) => ({
     id, modelo: 'cadeira.obj', dx, dz, rotacaoY, solido: true
 });
 
+export function movel(id, modelo, dx, dz, rotacaoY = 0, opcoes = {}) {
+    return { id, modelo, dx, dz, rotacaoY, solido: true, ...opcoes };
+}
+
+export function pilhaCaixas(id, x, z, girar = 0) {
+    return [
+        movel(`${id}_base`, 'caixa.obj', x, z, girar),
+        movel(`${id}_topo`, 'caixa.obj', x + 0.035, z - 0.025, girar + 0.08,
+            { dy: 0.48, escala: 0.82 })
+    ];
+}
+
 function estacaoLaboratorio(id, dx) {
     return [
         mesa(`mesa_${id}`, dx, -2.8),

@@ -1,6 +1,7 @@
 import { gerarIluminacaoNC2A } from './iluminacaoNC2A.js';
 import { gerarMobiliarioSala } from './mobiliarioNC2A.js';
 import { MOBILIARIO_TERREO_NC2A } from './mobiliarioTerreoNC2A.js';
+import { MOBILIARIO_SUPERIOR_NC2A } from './mobiliarioSuperiorNC2A.js';
 import { OBJETOS_AREA_EXTERNA_NC2A, SALA_EXTERIOR_NC2A } from './areaExternaNC2A.js';
 
 const PISO_SUPERIOR = 4;
@@ -29,15 +30,28 @@ function salaRetangular(nome, categoria, esquerda, direita, lado, y, configuraca
 }
 
 function terreo(nome, categoria, esquerda, direita, lado) {
+    const objetos = MOBILIARIO_TERREO_NC2A[nome];
+    if (!objetos && categoria === 'laboratorio') {
+        return salaRetangular(nome, categoria, esquerda, direita, lado, 0);
+    }
     return salaRetangular(nome, categoria, esquerda, direita, lado, 0, {
         ancora: { x: 0, y: 0, z: 0 },
         gerarMobiliario: false,
-        objetos: MOBILIARIO_TERREO_NC2A[nome] ?? []
+        objetos: objetos ?? []
     });
 }
 
-function superior(nome, categoria, esquerda, direita, lado, configuracao) {
-    return salaRetangular(nome, categoria, esquerda, direita, lado, PISO_SUPERIOR, configuracao);
+function superior(nome, categoria, esquerda, direita, lado) {
+    const objetos = MOBILIARIO_SUPERIOR_NC2A[nome];
+    return salaRetangular(nome, categoria, esquerda, direita, lado, PISO_SUPERIOR, objetos && {
+        ancora: { x: 0, y: PISO_SUPERIOR, z: 0 },
+        gerarMobiliario: false,
+        objetos
+    });
+}
+
+function corredor(y, objetos) {
+    return { nome: 'Corredor', categoria: 'circulacao', ancora: { x: 0, y, z: 0 }, objetos };
 }
 
 export const PREDIO_NC2A = {
@@ -50,7 +64,7 @@ export const PREDIO_NC2A = {
             nivel: 0,
 
             salas: [
-                { nome: 'Corredor', categoria: 'circulacao' },
+                corredor(0, MOBILIARIO_TERREO_NC2A.Corredor),
                 terreo('Recepcao', 'recepcao', -1, 7, 1),
                 terreo('CAIS', 'laboratorio', 20, 45, -1),
                 terreo('Sala002', 'aula', 24, 31, 1),
@@ -75,7 +89,7 @@ export const PREDIO_NC2A = {
             nivel: 1,
 
             salas: [
-                { nome: 'Corredor', categoria: 'circulacao' },
+                corredor(PISO_SUPERIOR, MOBILIARIO_SUPERIOR_NC2A.Corredor),
                 { nome: 'Escada', categoria: 'circulacao' },
                 superior('Ladesc', 'laboratorio', -45, -38, -1),
                 superior('Lamac', 'laboratorio', -38, -31, -1),
@@ -86,29 +100,10 @@ export const PREDIO_NC2A = {
                 superior('Lasid', 'laboratorio', -31, -24, 1),
                 superior('Larces', 'laboratorio', -24, -10, 1),
                 superior('Embrapii', 'laboratorio', 7, 21.1, 1),
-                superior('Secretaria', 'administrativo', -1, 7, 1, {
-                    ancora: { x: 4.55, y: PISO_SUPERIOR, z: 10.6, rotacaoY: Math.PI },
-                    objetos: [
-                        { id: 'visita_1', modelo: 'cadeira.obj', dx: -0.85, dz: 2.95, rotacaoY: Math.PI, solido: true },
-                        { id: 'visita_2', modelo: 'cadeira.obj', dx: 0.85, dz: 2.95, rotacaoY: Math.PI, solido: true }
-                    ]
-                }),
-                superior('Copa', 'copa', 5.1, 15.1, -1, {
-                    ancora: { x: 7.8, y: PISO_SUPERIOR, z: -9.55 },
-                    objetos: [
-                        { id: 'lixeira', modelo: 'lixeira.obj', dx: 6.3, dz: -1.65, solido: true }
-                    ]
-                }),
-                superior('BanheiroFeminino', 'banheiro', -9, -2, -1, {
-                    objetos: [
-                        { id: 'lixeira', modelo: 'lixeira.obj', dx: 2.65, dz: 2.9, solido: true }
-                    ]
-                }),
-                superior('BanheiroMasculino', 'banheiro', -2, 5.1, -1, {
-                    objetos: [
-                        { id: 'lixeira', modelo: 'lixeira.obj', dx: 2.7, dz: 2.9, solido: true }
-                    ]
-                }),
+                superior('Secretaria', 'administrativo', -1, 7, 1),
+                superior('Copa', 'copa', 5.1, 15.1, -1),
+                superior('BanheiroFeminino', 'banheiro', -9, -2, -1),
+                superior('BanheiroMasculino', 'banheiro', -2, 5.1, -1),
                 superior('Sala104', 'aula', 15.1, 21.1, -1),
                 superior('Sala105', 'aula', 21.1, 27.1, 1),
                 superior('Sala106', 'aula', 21.1, 27.1, -1),
