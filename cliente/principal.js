@@ -94,22 +94,19 @@ async function iniciarJogo() {
   // Carrega modelos estáticos.
   const modelos = await carregarModelos();
 
-  // Carrega personagem animado.
-  const personagemGLB = await carregarGLB(
+  // O servidor mantém o mesmo slot enquanto o jogador está conectado.
+  const caminhosPersonagens = [
     "./modelosGLB/personagem_textura.glb",
-  );
-
-  console.log(
-    "Animações disponíveis:",
-    personagemGLB.animacoes.map((animacao) => animacao.name),
-  );
+    "./modelosGLB/cientista-animado.glb",
+  ];
+  const personagensGLB = await Promise.all(caminhosPersonagens.map(carregarGLB));
 
   // Um animador por jogador remoto.
   const animadores = new Map();
 
   const canvas = document.getElementById("jogo");
 
-  const renderizador = criarRenderizador(canvas, modelos, personagemGLB);
+  const renderizador = criarRenderizador(canvas, modelos, personagensGLB);
   const objetosInterativos = obterObjetosMapa()
     .filter(objeto => objeto.interativo && !objeto.item);
   const radio = criarRadio(objetosInterativos.find(objeto => objeto.nome === 'radio01'));
@@ -315,6 +312,8 @@ async function iniciarJogo() {
         }
 
         const id = String(jogador.id);
+        const personagemGLB = personagensGLB[jogador.cubo];
+        if (!personagemGLB) continue;
 
         idsAtivos.add(id);
 
@@ -322,9 +321,7 @@ async function iniciarJogo() {
 
         // Cria o animador uma única vez.
         if (!animador) {
-          animador = criarAnimadorGLB(
-            personagemGLB
-          );
+          animador = criarAnimadorGLB(personagemGLB);
 
           animador.tocar('Idle');
 
