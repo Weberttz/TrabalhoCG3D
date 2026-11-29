@@ -79,7 +79,7 @@ void main() {
         ).rgb;
     }
 
-    vec3 resultado = aplicarLuzes(vPosicaoMundo, normalize(vNormal), corBase,
+    vec3 resultado = aplicarLuzes(vPosicaoMundo, normalizarDirecao(vNormal), corBase,
         corBase, vec3(0.0), 32.0, vec3(0.25, 0.94, 0.22));
     corFinal = vec4(limitarAltasLuzes(resultado), 1.0);
 }
