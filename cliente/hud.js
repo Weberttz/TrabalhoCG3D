@@ -119,6 +119,7 @@ export function criarHUD() {
     const elementoPeriodo = hud.querySelector('#hud-periodo');
     const elementoInteracao = hud.querySelector('#hud-interacao');
     const nomeInteracao = hud.querySelector('#hud-interacao-nome');
+    const acaoInteracao = elementoInteracao.querySelector('strong');
     const toast = hud.querySelector('#hud-toast-missao');
     const slots = [...hud.querySelectorAll('.nc2a-slot')];
     const comandoRadio = hud.querySelector('#hud-comando-radio');
@@ -251,21 +252,30 @@ export function criarHUD() {
         );
 
         const ehRadio = nome === 'radio01';
-        const ehPorta = nome.includes('__Int__Porta');
+        const ehPorta = objeto.porta === true || nome.includes('__Int__Porta');
+        const ehItem = objeto.item === true;
+
+        if (ehItem) {
+            acaoInteracao.textContent = 'Pegar';
+        } else if (ehPorta) {
+            acaoInteracao.textContent = objeto.aberta ? 'Fechar' : 'Abrir';
+        } else if (ehRadio) {
+            acaoInteracao.textContent = radioLigado ? 'Desligar' : 'Ligar';
+        } else {
+            acaoInteracao.textContent = 'Interagir';
+        }
 
         nomeInteracao.textContent = ehRadio
             ? 'Rádio'
-            : recolherSubString(nome).replace(/[-_]+/g, ' ');
-
-        nomeInteracao.textContent = ehPorta
-            ? 'porta'
-            : recolherSubString(nome).replace(/[-_]+/g, ' ');
+            : ehPorta
+                ? 'Porta'
+                : recolherSubString(nome).replace(/[-_]+/g, ' ');
 
         elementoInteracao.hidden = false;
 
         // T somente se estiver olhando para o rádio ligado.
         comandoRadio.hidden = !(ehRadio && radioLigado);
-    }
+}
 
     function exibirToast(mensagem, tipo = 'conclusao') {
         clearTimeout(tempoToast);
