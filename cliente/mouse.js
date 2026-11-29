@@ -34,3 +34,7 @@ export function iniciarMouse(canvas) {
 export function obterOrientacao() {
     return { anguloHorizontal, anguloVertical };
 }
+
+export function definirAnguloHorizontal(angulo) {
+  anguloHorizontal = angulo;
+}
