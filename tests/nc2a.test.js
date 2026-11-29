@@ -297,6 +297,10 @@ test('a estrada encara a placa e o vizinho paralelo tem a base do NC2A', async (
 
     const telhado = limites(nc2a.malhas.find(malha => malha.nomeObjeto === 'Predio__TelhadoSemCol'));
     assert.ok(Math.abs(vizinho.maxY - telhado.maxY) < 0.01);
+    const coberturaPasseio = limites(nc2a.malhas.find(malha =>
+        malha.nomeObjeto === 'Predio__TelhadoSemCol.002'
+    ));
+    assert.ok(coberturaPasseio.maxY < 5.55, 'cobertura abaixo da vista do andar superior');
 
     const acesso = limites(entorno.malhas.find(malha =>
         malha.nomeObjeto === 'PredioLeste' && malha.material === 'vidro_acesso'
@@ -518,7 +522,8 @@ test('a escada liga os dois pisos pelos degraus e pelo patamar', () => {
 
 test('o NC2A tem acabamento externo bege e paredes internas brancas', async () => {
     const modelo = await lerModeloComMateriais('nc2a.obj');
-    const fachada = modelo.malhas.filter(malha => malha.nomeObjeto === 'Andar00__Sala002__Est__ParedeFundo');
+    const fachada = modelo.malhas.filter(malha => malha.nomeObjeto === 'Andar00__Sala002__Est__ParedeFundo' &&
+        !malha.material.startsWith('Janela'));
     assert.deepEqual(new Set(fachada.map(malha => malha.material)), new Set(['CorBege', 'ParedeBranca']));
     for (const malha of fachada) {
         for (let i = 2; i < malha.normais.length; i += 3) {
@@ -566,7 +571,8 @@ test('as 38 salas têm placas no corredor, com os nomes da planta e apoio na par
 
 test('as janelas dos corredores têm dois vidros, abertura visual e colisão', async () => {
     const modelo = await lerModeloComMateriais('nc2a.obj');
-    const vidros = modelo.malhas.filter(malha => malha.material === 'JanelaVidro');
+    const vidros = modelo.malhas.filter(malha => malha.material === 'JanelaVidro' &&
+        malha.nomeObjeto.includes('__Corredor__'));
     assert.equal(vidros.length, 8);
     assert.ok(modelo.materiais.JanelaVidro.opacity > 0 && modelo.materiais.JanelaVidro.opacity < 0.25);
 
@@ -598,6 +604,60 @@ test('as janelas dos corredores têm dois vidros, abertura visual e colisão', a
             }
         }
     }
+});
+
+test('as salas dos dois andares têm janelas na fachada, com colisão e privacidade nos banheiros', async () => {
+    const modelo = await lerModeloComMateriais('nc2a.obj');
+    const janelas = modelo.malhas.filter(malha =>
+        ['JanelaVidro', 'JanelaFosca'].includes(malha.material) && Math.abs(malha.posicoes[2]) === 12);
+    const estrutura = jogo.modelosColisao.get('nc2a.obj');
+    const fachadas = new Set(janelas.map(malha => malha.nomeObjeto));
+    assert.equal(fachadas.size, 39);
+    assert.ok(modelo.materiais.JanelaFosca.opacity > 0.95);
+
+    const quantidadePorSala = new Map();
+    for (const andar of PREDIO_NC2A.andares) {
+        const piso = andar.nivel * 4;
+        for (const sala of andar.salas.filter(sala => sala.area)) {
+            const { minX, maxX, minZ } = sala.area;
+            const z = minZ < 0 ? -12 : 12;
+            const modulos = janelas.filter(malha => {
+                const [x, y, zVidro] = malha.posicoes;
+                return x > minX && x < maxX && y > piso && y < piso + 4 && zVidro === z;
+            });
+            assert.ok(modulos.length, `${andar.nome} ${sala.nome}`);
+            quantidadePorSala.set(sala.nome, modulos.length);
+
+            for (const modulo of modulos) {
+                assert.equal(modulo.posicoes.length, 36, 'dois panos por módulo');
+                const fosca = sala.categoria === 'banheiro';
+                assert.equal(modulo.material, fosca ? 'JanelaFosca' : 'JanelaVidro');
+                const y = piso + (fosca ? 2.9 : 1.55);
+                const opacas = modelo.malhas.filter(malha => malha.nomeObjeto === modulo.nomeObjeto &&
+                    !['JanelaVidro', 'JanelaFosca'].includes(malha.material));
+                for (const inicio of [0, 18]) {
+                    const pontos = modulo.posicoes.slice(inicio, inicio + 18);
+                    const xs = pontos.filter((_, i) => i % 3 === 0);
+                    const ys = pontos.filter((_, i) => i % 3 === 1);
+                    const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+                    assert.ok(Math.min(...ys) < y && Math.max(...ys) > y);
+                    for (const malha of opacas) {
+                        for (let i = 0; i < malha.posicoes.length; i += 9) {
+                            const [ax, ay, , bx, by, , cx, cy] = malha.posicoes.slice(i, i + 9);
+                            assert.ok(x < Math.min(ax, bx, cx) || x > Math.max(ax, bx, cx) ||
+                                y < Math.min(ay, by, cy) || y > Math.max(ay, by, cy), modulo.nomeObjeto);
+                        }
+                    }
+                    assert.equal(estrutura.detectarColisao(x, piso, z)?.nome, modulo.nomeObjeto);
+                }
+            }
+        }
+    }
+    assert.equal(quantidadePorSala.get('Google'), 2);
+    assert.equal(quantidadePorSala.get('GesadPesquisa'), 2);
+    assert.equal(quantidadePorSala.get('Larces'), 3);
+    const paredeGoogle = modelo.malhas.find(malha => malha.material === 'paredeGoogle3');
+    assert.ok(paredeGoogle.posicoes.filter((_, i) => i % 3 === 1).every(y => y <= 1.12));
 });
 
 test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outras portas brancas', async () => {
