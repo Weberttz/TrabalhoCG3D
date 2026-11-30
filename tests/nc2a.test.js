@@ -73,6 +73,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
         limites: limitesGlobais(modelos.get(objeto.modelo).colisores, objeto)
     }));
     const acessorios = new Set(['kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj']);
+    const modelosDeTampo = new Set(['notebook.obj', 'chave.obj', 'chave-boca-dupla.obj', ...acessorios]);
 
     assert.equal(new Set(objetos.map(objeto => objeto.nome)).size, objetos.length);
     for (const andar of PREDIO_NC2A.andares) {
@@ -104,7 +105,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
                     assert.ok(!sobrepoem(limites, outro.limites), `${nome} × ${outro.nome}`);
                 }
             }
-            for (const item of moveis.filter(objeto => objeto.modelo === 'notebook.obj' || acessorios.has(objeto.modelo))) {
+            for (const item of moveis.filter(objeto => modelosDeTampo.has(objeto.modelo))) {
                 const apoios = moveis.filter(objeto => /^(mesa|bancada|rack)/.test(objeto.modelo));
                 const b = item.limites;
                 assert.ok(apoios.some(({ limites: a }) =>
@@ -951,7 +952,7 @@ test('a colisão acompanha a mesa girada e a escala da lousa', () => {
     assert.equal(jogo.podeOcupar(superior, quadro.x - 0.36, quadro.z + 1.06), true);
 });
 
-test('dois jogadores completam as missões e controlam o rádio no CAIS', () => {
+test('dois jogadores usam os itens OBJ nas missões, destrancam a porta e controlam o rádio no CAIS', () => {
     const primeiro = jogo.adicionarJogador(null);
     const segundo = jogo.adicionarJogador(null);
     assert.ok(primeiro && segundo);
@@ -974,9 +975,19 @@ test('dois jogadores completam as missões e controlam o rádio no CAIS', () => 
         assert.ok(jogo.interagirComObjetoProximo(jogador.id), objeto.nome);
     }
 
+    const itemNoEstado = nome => jogo.criarEstado().itens.find(item => item.nome === nome);
     const { lixo01, lixeira01, ferramenta01, chave01 } = jogo.andar.salas.Sala002.objetos;
     const radio = jogo.andar.salas.CAIS.objetos.radio01;
     const porta = jogo.portas.get('Andar00__Sala002__Int__Porta.002');
+
+    for (const [nome, modelo] of [['lixo01', 'saco.obj'], ['chave01', 'chave.obj'], ['ferramenta01', 'chave-boca-dupla.obj']]) {
+        const item = itemNoEstado(nome);
+        assert.equal(item.modelo, modelo);
+        assert.equal(item.ehBloco, false);
+        assert.equal(item.visivel, true);
+        assert.equal(item.escala, 1);
+    }
+    assert.equal(itemNoEstado('ferramenta01').rotacaoY, Math.PI / 2);
 
     primeiro.anguloHorizontal = Math.PI;
     assert.ok(jogo.alternarPorta(primeiro.id, 'Andar00__Sala002__Int__Porta'));
@@ -989,6 +1000,7 @@ test('dois jogadores completam as missões e controlam o rádio no CAIS', () => 
     interagir(primeiro, lixo01);
     assert.equal(primeiro.itemSegurado, 'lixo01');
     assert.equal(lixo.jogadorId, primeiro.id);
+    assert.equal(itemNoEstado('lixo01').visivel, false);
     caminhar(primeiro, 27.68, 6.35);
     caminhar(primeiro, 29.85, 6.35);
     caminhar(primeiro, 29.85, 5.35);
@@ -996,6 +1008,10 @@ test('dois jogadores completam as missões e controlam o rádio no CAIS', () => 
     assert.equal(lixo.status, 'concluida');
     assert.equal(lixo01.podePegar, false);
     assert.equal(primeiro.itemSegurado, null);
+    const sacoDescartado = itemNoEstado('lixo01');
+    assert.equal(sacoDescartado.modelo, 'saco.obj');
+    assert.equal(sacoDescartado.visivel, true);
+    assert.equal(sacoDescartado.y, lixeira01.posicao.y + 0.085);
 
     caminhar(primeiro, 29.85, 6.35);
     caminhar(primeiro, 27.68, 6.35);
@@ -1013,12 +1029,15 @@ test('dois jogadores completam as missões e controlam o rádio no CAIS', () => 
     }
     assert.equal(conserto.status, 'concluida');
     assert.ok(jogo.soltarItemJogador(primeiro.id));
+    const ferramentaSolta = itemNoEstado('ferramenta01');
+    assert.equal(ferramentaSolta.modelo, 'chave-boca-dupla.obj');
+    assert.equal(ferramentaSolta.visivel, true);
+    assert.equal(ferramentaSolta.y, primeiro.y);
 
     caminhar(primeiro, 27.68, 7.6);
     interagir(primeiro, chave01);
     assert.equal(primeiro.itemSegurado, 'chave01');
-    const destrancar = jogo.tasks.get('task_abrir_porta_02');
-    assert.equal(destrancar.jogadorId, primeiro.id);
+    assert.equal(itemNoEstado('chave01').visivel, false);
 
     caminhar(segundo, porta.x, 2.5);
     mirar(segundo, porta);
@@ -1045,11 +1064,10 @@ test('dois jogadores completam as missões e controlam o rádio no CAIS', () => 
     caminhar(primeiro, porta.x, 2.5);
     mirar(primeiro, porta);
     assert.ok(jogo.alternarPorta(primeiro.id, porta.nome));
-    assert.equal(destrancar.status, 'concluida');
+    assert.equal(porta.aoInteragir, null);
     caminhar(primeiro, porta.x, 5.45);
 
     jogo.removerJogador(primeiro.id);
-    assert.equal(jogo.tasks.get(destrancar.id).status, 'concluida');
     caminhar(segundo, radio.posicao.x, -5.25);
     caminhar(segundo, portaCais.x, -5.25);
     caminhar(segundo, portaCais.x, 2.5);

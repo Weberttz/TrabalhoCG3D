@@ -1001,7 +1001,28 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
       for (const item of itens) {
         if (!item.visivel) continue;
 
-        if (item.ehBloco) {
+        const partes = malhasOBJ[item.modelo];
+        if (partes) {
+          const matrizModelo = multiplicar(
+            translacao(item.x, item.y, item.z),
+            rotacaoY(item.rotacaoY ?? 0, item.escala ?? 1),
+          );
+          const matrizFinal = multiplicar(camera, matrizModelo);
+          const textura = texturasOBJ[item.modelo] ?? null;
+
+          for (const parte of partes) {
+            const material = parte.material;
+            desenharParte(
+              parte,
+              matrizFinal,
+              matrizModelo,
+              material?.diffuse ||
+                (textura ? [1, 1, 1] : (item.cor ?? [0.7, 0.7, 0.7])),
+              material?.diffuseMap || textura,
+              material?.uvTransform,
+            );
+          }
+        } else if (item.ehBloco) {
           const escala = (item.tamanho ?? 0.8) / 0.8;
           const matrizModelo = multiplicar(
             translacao(item.x, item.y, item.z),
@@ -1016,22 +1037,6 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
             item.cor ?? [0.9, 0.2, 0.2],
             null,
           );
-        } else if (item.modelo && malhasOBJ[item.modelo]) {
-          const matrizModelo = translacao(item.x, item.y, item.z);
-          const matrizFinal = multiplicar(camera, matrizModelo);
-          const textura = texturasOBJ[item.modelo] ?? null;
-
-          for (const parte of malhasOBJ[item.modelo]) {
-            const material = parte.material;
-            desenharParte(
-              parte,
-              matrizFinal,
-              matrizModelo,
-              material?.diffuse ||
-                (textura ? [1, 1, 1] : (item.cor ?? [0.7, 0.7, 0.7])),
-              material?.diffuseMap || textura,
-            );
-          }
         }
       }
 

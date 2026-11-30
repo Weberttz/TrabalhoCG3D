@@ -289,14 +289,14 @@ export class Jogo {
             }
         });
 
-        // 2. Interagir com a lixeira portando o lixo conclui a missão e solta o bloco dentro dela
+        // O OBJ do saco tem origem na base, por isso assenta no fundo interno da lixeira.
         this.definirFuncaoInteracao('Sala002', 'lixeira01', (lixeira, jogador) => {
             if (taskLixo.descartarLixo(jogador)) {
                 this.soltarItemJogador(
                     jogador.id,
                     {
                         x: lixeira.posicao.x,
-                        y: lixeira.posicao.y + 0.35,
+                        y: lixeira.posicao.y + 0.085 * lixeira.escala,
                         z: lixeira.posicao.z
                     },
                     false // podePegar = false: fica visível dentro da lixeira e não pode ser pego novamente
@@ -764,7 +764,7 @@ export class Jogo {
                     item.soltar(
                         posicao ?? {
                             x: jogador.x,
-                            y: jogador.y + 0.2,
+                            y: jogador.y + (item.mesh ? 0 : 0.2),
                             z: jogador.z
                         },
                         podePegar,
@@ -1102,6 +1102,8 @@ export class Jogo {
                                     modelo: item.mesh,
                                     cor: item.cor,
                                     tamanho: item.tamanho,
+                                    rotacaoY: item.rotacaoY,
+                                    escala: item.escala,
 
                                     x: item.posicao.x,
                                     y: item.posicao.y,

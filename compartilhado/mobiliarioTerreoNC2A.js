@@ -3,6 +3,7 @@ import { movel, pilhaCaixas } from './mobiliarioNC2A.js';
 // Coordenadas X/Z da planta anotada do térreo, com origem em (0, 0, 0).
 const QUARTO_DE_VOLTA = Math.PI / 2;
 const ALTURA_TAMPO = 0.78;
+const ALTURA_MESA_AULA = 0.79;
 
 const CORES_ESTOFADO = [
     [0.12, 0.42, 0.96],
@@ -88,8 +89,10 @@ function salaAula(esquerda, xProfessor, zProfessor, colunas, fileiras, mesa = {}
     ];
 }
 
-function itemMissao(nome, dx, dy, dz, cor) {
-    return { nome, dx, dy, dz, cor, ehBloco: true, tamanho: 0.1, item: true, podePegar: true, interativo: true };
+function itemMissao(nome, modelo, dx, dy, dz, rotacaoY = 0) {
+    return movel(nome, modelo, dx, dz, rotacaoY, {
+        nome, dy, item: true, podePegar: true, interativo: true, solido: false
+    });
 }
 
 const FILEIRAS_SALA = [7.47, 8.93, 10.42];
@@ -140,9 +143,9 @@ export const MOBILIARIO_TERREO_NC2A = {
             { nome: 'equipamentoQuebrado01', dy: 1.178, escala: 0.72, solido: false }),
         movel('lixeira', 'lixeira.obj', 30.42, 4.93, 0,
             { nome: 'lixeira01', interativo: true }),
-        itemMissao('lixo01', 25.67, 0.05, 6.4, [0.08, 0.08, 0.08]),
-        itemMissao('chave01', 27.22, 0.84, 8.53, [0.9, 0.2, 0.2]),
-        itemMissao('ferramenta01', 27.22, 0.84, 9.65, [0.1, 0.8, 0.25])
+        itemMissao('lixo01', 'saco.obj', 25.67, 0, 6.4),
+        itemMissao('chave01', 'chave.obj', 27.22, ALTURA_MESA_AULA, 8.53),
+        itemMissao('ferramenta01', 'chave-boca-dupla.obj', 27.22, ALTURA_MESA_AULA, 9.65, QUARTO_DE_VOLTA)
     ],
     'Sala002.001': [
         ...salaAula(31, 33.98, 9.15, [35.59, 37.04], FILEIRAS_SALA),
