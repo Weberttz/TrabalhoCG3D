@@ -1,13 +1,6 @@
-# Blender 5.3.0 MTL File: 'None'
-# www.blender.org
-
-newmtl Material_0.002
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd -o 6e-06 -15.002226 0 -s 15.971319 16.002192 1 textures/Image_0.002.webp
-map_Bump -o 6e-06 -15.002226 0 -s 15.971319 16.002192 1 -bm 1.000000 textures/Image_2.002.webp
+newmtl Aco
+Ka 0.92 0.93 0.94
+Kd 0.90 0.92 0.94
+Ks 0.64 0.66 0.69
+Ns 110
+map_Kd ../texturas/chave-boca-dupla.webp

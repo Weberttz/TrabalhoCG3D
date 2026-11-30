@@ -1,0 +1,12 @@
+newmtl RevestimentoAA
+Ka 0.95 0.91 0.88
+Kd 1 1 1
+Ks 0.23 0.21 0.18
+Ns 47
+map_Kd ../texturas/pilha-aa.webp
+
+newmtl TerminaisAA
+Ka 0.68 0.70 0.72
+Kd 0.66 0.68 0.71
+Ks 0.74 0.75 0.78
+Ns 99

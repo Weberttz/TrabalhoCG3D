@@ -89,6 +89,8 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         gamer('mesa_redonda_sul', -25.17, -7.12, Math.PI - 0.52),
         gamer('mesa_redonda_leste', -23.04, -8.37, -Q),
         movel('bancada_norte', 'bancada-laboratorio.obj', -22.42, -10.91, 0, { escala: 0.79 }),
+        movel('bancada_norte_perifericos', 'kit-perifericos.obj', -22.16, -10.87, 0.12,
+            { dy: TAMPO * 0.79, solido: false }),
         movel('bancada_leste', 'bancada-laboratorio.obj', -20.03, -7.47, Q, { escala: 0.83 }),
         movel('armario', 'armario-alto.obj', -30.17, -4.67, Math.PI)
     ],
@@ -102,6 +104,8 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         ...[[-12.22, -9.96], [-11.40, -9.24], [-12.34, -8.82]].map(([x, z], i) =>
             movel(`pufe_${i}`, 'pufe.obj', x + 0.299, z + 0.299, 0, { dy: 0.588, escala: 0.59 })),
         movel('rack', 'rack-baixo.obj', -9.57, -5.79, -Q),
+        movel('rack_switch', 'switch-rede.obj', -9.57, -6.03, -Q, { dy: 0.70, solido: false }),
+        movel('rack_ssd', 'ssd-externo.obj', -9.55, -5.44, -Q + 0.23, { dy: 0.70, solido: false }),
         movel('lousa', 'lousa-terreo.obj', -9.13, -5.79, -Q, { dy: 1.18, escala: 0.56 })
     ],
     Lasid: [
@@ -138,7 +142,10 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         ...reuniaoVertical('mesa_oeste', 11.37, 8.75, 'bancada-dupla.obj', false),
         ...reuniaoVertical('mesa_leste', 15.83, 8.75, 'bancada-dupla.obj', false)
     ],
-    Sala104: salaComMesaDeApoio(18.86),
+    Sala104: [
+        ...salaComMesaDeApoio(18.86),
+        movel('apoio_ssd', 'ssd-externo.obj', 19.26, -6.14, 0.38, { dy: TAMPO, solido: false })
+    ],
     Sala105: salaComDoisPostos(22.69, 25.24, 1),
     Sala106: salaComMesaDeApoio(24.54),
     Sala107: salaComDoisPostos(28.82, 31.46, 1),

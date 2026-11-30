@@ -72,6 +72,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
         ...objeto,
         limites: limitesGlobais(modelos.get(objeto.modelo).colisores, objeto)
     }));
+    const acessorios = new Set(['kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj']);
 
     assert.equal(new Set(objetos.map(objeto => objeto.nome)).size, objetos.length);
     for (const andar of PREDIO_NC2A.andares) {
@@ -103,14 +104,17 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
                     assert.ok(!sobrepoem(limites, outro.limites), `${nome} × ${outro.nome}`);
                 }
             }
-            for (const notebook of moveis.filter(objeto => objeto.modelo === 'notebook.obj')) {
-                const apoios = moveis.filter(objeto => /^(mesa|bancada)/.test(objeto.modelo));
-                const b = notebook.limites;
+            for (const item of moveis.filter(objeto => objeto.modelo === 'notebook.obj' || acessorios.has(objeto.modelo))) {
+                const apoios = moveis.filter(objeto => /^(mesa|bancada|rack)/.test(objeto.modelo));
+                const b = item.limites;
                 assert.ok(apoios.some(({ limites: a }) =>
                     Math.abs(a.maxY - b.minY) < EPSILON &&
                     b.minX >= a.minX && b.maxX <= a.maxX &&
                     b.minZ >= a.minZ && b.maxZ <= a.maxZ
-                ), notebook.nome);
+                ), item.nome);
+                if (acessorios.has(item.modelo)) {
+                    assert.ok(!item.solido && !item.interativo && !item.item, item.nome);
+                }
             }
         }
     }
@@ -237,6 +241,57 @@ async function lerModeloComMateriais(nome) {
     const materiais = leitorMTL.parseMTL(await readFile(biblioteca, 'utf8'));
     return { ...modelo, biblioteca, materiais };
 }
+
+test('os itens de missão têm materiais resolvidos, UVs normalizados e escala em metros', async () => {
+    const nomes = ['chave.obj', 'chave-boca-dupla.obj', 'saco.obj', 'pilha-aa.obj'];
+    const [chave, ferramenta, saco, pilha] = await Promise.all(nomes.map(lerModeloComMateriais));
+    for (const [i, modelo] of [chave, ferramenta, saco, pilha].entries()) {
+        const ys = modelo.posicoes.filter((_, posicao) => posicao % 3 === 1);
+        assert.equal(Math.min(...ys), 0, nomes[i]);
+        assert.ok(modelo.totalVertices <= 21_000, nomes[i]);
+        assert.ok(modelo.malhas.every(malha => modelo.materiais[malha.material]), nomes[i]);
+        const mapeadas = modelo.malhas.filter(malha => modelo.materiais[malha.material].diffuseMap);
+        assert.ok(mapeadas.length, nomes[i]);
+        for (const malha of mapeadas) {
+            assert.equal(malha.texturas.length * 3, malha.posicoes.length * 2, nomes[i]);
+            assert.ok(malha.texturas.every(uv => uv >= 0 && uv <= 1), nomes[i]);
+            const imagem = new URL(modelo.materiais[malha.material].diffuseMap, modelo.biblioteca);
+            const dados = await readFile(imagem);
+            assert.equal(dados.toString('ascii', 8, 12), 'WEBP', nomes[i]);
+        }
+    }
+
+    for (const [modelo, comprimento, espessuraMaxima] of [[chave, 0.09, 0.005], [ferramenta, 0.19, 0.012]]) {
+        const xs = modelo.posicoes.filter((_, i) => i % 3 === 0);
+        const ys = modelo.posicoes.filter((_, i) => i % 3 === 1);
+        assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - comprimento) < EPSILON);
+        assert.ok(Math.max(...ys) < espessuraMaxima);
+    }
+    const alturaPilha = Math.max(...pilha.posicoes.filter((_, i) => i % 3 === 1));
+    assert.ok(alturaPilha >= 0.049 && alturaPilha <= 0.052);
+
+    const lixeira = leitorOBJ.parseOBJ(await readFile(new URL('../cliente/modelosOBJ/lixeira.obj', import.meta.url), 'utf8'));
+    const parede = lixeira.malhas.filter(malha => malha.nomeObjeto === 'Lixeira__ParedeInterna')
+        .flatMap(malha => malha.posicoes);
+    const anel = new Map();
+    const interiorY = parede.filter((_, i) => i % 3 === 1);
+    const borda = Math.max(...interiorY);
+    for (let i = 0; i < parede.length; i += 3) {
+        const [x, y, z] = parede.slice(i, i + 3);
+        if (y === borda) anel.set(Math.atan2(z || 0, x || 0), [x, z]);
+    }
+    const vertices = [...anel.entries()].sort(([a], [b]) => a - b).map(([, ponto]) => ponto);
+    assert.ok(vertices.length >= 8);
+    const abertura = Math.min(...vertices.map(([x, z], i) => {
+        const [px, pz] = vertices[(i + 1) % vertices.length];
+        return Math.abs(x * pz - z * px) / Math.hypot(px - x, pz - z);
+    }));
+    const raioSaco = Math.max(...saco.posicoes.filter((_, i) => i % 3 === 0)
+        .map((x, i) => Math.hypot(x, saco.posicoes[i * 3 + 2])));
+    const alturaSaco = Math.max(...saco.posicoes.filter((_, i) => i % 3 === 1));
+    assert.ok(raioSaco + 0.01 < abertura);
+    assert.ok(alturaSaco + Math.min(...interiorY) < borda);
+});
 
 test('o gramado cobre os jardins e preserva o piso do NC2A e a rua', async () => {
     const modelo = await lerModeloComMateriais('entorno-campus.obj');
