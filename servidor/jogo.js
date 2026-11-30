@@ -250,7 +250,8 @@ export class Jogo {
 
         this.criarPortasDaEstrutura();
 
-        this.trancarPortaComChave('Andar00__Sala002__Int__Porta.002', 'chave01');
+        this.trancarPortaComChave('Andar00__Sala002__Int__Porta.002', 'chave_sala_9');
+        this.trancarPortaComChave('Andar01__Larces__Int__Porta', 'chave_larces');
 
         // Diagnóstico.
         for (const andar of Object.values(
@@ -291,15 +292,19 @@ export class Jogo {
             }
         );
 
-        const NOME_FERRAMENTA = 'ferramenta01';
         const alvosConserto = [
-            { id: 'pc_1', nome: 'Sala 5', sala: 'Sala002', obj: 'equipamentoQuebrado01' },
-            { id: 'pc_2', nome: 'CAIS', sala: 'CAIS', obj: 'equipamentoQuebrado02' },
-            { id: 'pc_3', nome: 'Google (Norte)', sala: 'Google', obj: 'equipamentoQuebrado03' },
-            { id: 'pc_4', nome: 'Google (Sul)', sala: 'Google', obj: 'equipamentoQuebrado04' },
-        ].map(({ id, nome, sala, obj }) => {
-            const pos = this.andar.salas[sala].objetos[obj].posicao;
-            return { id, nome, andar: 'Andar00', x: pos.x, z: pos.z };
+            { id: 'pc_1', nome: 'Sala 5', andar: 'Andar00', sala: 'Sala002', obj: 'equipamentoQuebrado01' },
+            { id: 'pc_2', nome: 'CAIS', andar: 'Andar00', sala: 'CAIS', obj: 'equipamentoQuebrado02' },
+            { id: 'pc_3', nome: 'Google (Norte)', andar: 'Andar00', sala: 'Google', obj: 'equipamentoQuebrado03' },
+            { id: 'pc_4', nome: 'Google (Sul)', andar: 'Andar00', sala: 'Google', obj: 'equipamentoQuebrado04' },
+            { id: 'pc_5', nome: 'Embrapii (Oeste)', andar: 'Andar01', sala: 'Embrapii', obj: 'equipamentoQuebrado05' },
+            { id: 'pc_6', nome: 'Embrapii (Leste)', andar: 'Andar01', sala: 'Embrapii', obj: 'equipamentoQuebrado06' },
+            { id: 'pc_7', nome: 'Sala 106', andar: 'Andar01', sala: 'Sala106', obj: 'equipamentoQuebrado07' },
+            { id: 'pc_8', nome: 'Incubauece (Leste)', andar: 'Andar01', sala: 'Incubauece', obj: 'equipamentoQuebrado08' },
+            { id: 'pc_9', nome: 'Incubauece (Norte)', andar: 'Andar01', sala: 'Incubauece', obj: 'equipamentoQuebrado09' },
+        ].map(({ id, nome, andar, sala, obj }) => {
+            const pos = this.predio.andares[andar].salas[sala].objetos[obj].posicao;
+            return { id, nome, andar, x: pos.x, z: pos.z };
         });
 
         const taskConserto = new TaskProximidade({
@@ -311,7 +316,7 @@ export class Jogo {
         });
         this.tasks.set(taskConserto.id, taskConserto);
 
-        const NOMES_LIXOS = ['lixo01', 'lixo02', 'lixo03'];
+        const NOMES_LIXOS = ['lixo01', 'lixo02', 'lixo03', 'lixo04', 'lixo05', 'lixo06'];
 
         const taskLixo = new TaskJogarLixo({
             id: 'task_lixo_global',
@@ -321,7 +326,19 @@ export class Jogo {
         });
         this.tasks.set(taskLixo.id, taskLixo);
 
-        const NOMES_PILHAS = ['pilha01', 'pilha02'];
+        const NOMES_PILHAS = [
+            'pilha01',
+            'pilha02',
+            'pilha03',
+            'pilha04',
+            'pilha05',
+            'pilha06',
+            'pilha07',
+            'pilha08',
+            'pilha09',
+            'pilha10',
+            'pilha11'
+        ];
 
         const taskPilhas = new TaskColetavel({
             id: 'task_pilhas_global',

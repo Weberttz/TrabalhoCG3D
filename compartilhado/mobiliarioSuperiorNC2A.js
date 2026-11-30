@@ -68,20 +68,35 @@ function salaComDoisPostos(xPrimeiro, xSegundo, lado) {
         : [...posto('posto_1', xSegundo, 6.25, Math.PI), ...posto('posto_2', xPrimeiro, 10.25)];
 }
 
-function salaComMesaDeApoio(x) {
+function salaComMesaDeApoio(x, opcoes = {}) {
     return [
         ...posto('posto', x, -8.14, Q),
-        movel('apoio', 'mesa-apoio-lab.obj', x + 0.51, -6.12)
+        movel('apoio', 'mesa-apoio-lab.obj', x + 0.51, -6.12),
+        ...(opcoes.pcQuebrado ? [
+            movel('equipamento_quebrado', 'computador2.obj', x + 0.51, -6.12, Math.PI,
+                { nome: opcoes.pcQuebrado, dy: 1.178, escala: 0.72, solido: false })
+        ] : []),
+        ...(opcoes.lixeira ? [
+            movel('lixeira', 'lixeira.obj', opcoes.lixeira.x, opcoes.lixeira.z, 0,
+                { nome: opcoes.lixeira.nome, interativo: true })
+        ] : [])
     ];
 }
 
 export const MOBILIARIO_SUPERIOR_NC2A = {
     Corredor: [
         movel('extintor', 'extintor.obj', -1.43, -3.74, 0, { dy: 0.66 }),
-        movel('filtro', 'filtro.obj', 12.85, 3.48, Math.PI)
+        movel('filtro', 'filtro.obj', 12.85, 3.48, Math.PI),
+        { ...itemMissao('lixo04', -44.58, 0.05, 3.59, [0.08, 0.08, 0.08]), podePegar: false },
+        coletavelMissao('pilha09', -10.41, 0.06, 3.58),
+        coletavelMissao('pilha10', 13.40, 0.06, 3.58),
+        coletavelMissao('pilha11', 26.67, 0.06, -3.60)
     ],
     BanheiroFeminino: [],
-    BanheiroMasculino: [],
+    BanheiroMasculino: [
+        movel('lixeira', 'lixeira.obj', 4.69, -4.42, 0,
+            { nome: 'lixeira_banheiro_masc', interativo: true })
+    ],
     Incubauece: [
         ...bancadaDupla('posto_duplo', -28.74, -7.52, [-0.77, 0.77], 0.81),
         movel('mesa_redonda', 'mesa-google.obj', -24.49, -8.53, 0, { dy: 0.254, escala: 0.58 }),
@@ -89,8 +104,13 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         gamer('mesa_redonda_sul', -25.17, -7.12, Math.PI - 0.52),
         gamer('mesa_redonda_leste', -23.04, -8.37, -Q),
         movel('bancada_norte', 'bancada-laboratorio.obj', -22.42, -10.91, 0, { escala: 0.79 }),
+        movel('equipamento_quebrado_09', 'computador2.obj', -22.42, -10.91, 0,
+            { nome: 'equipamentoQuebrado09', dy: TAMPO * 0.79 + 0.398, escala: 0.72, solido: false }),
         movel('bancada_leste', 'bancada-laboratorio.obj', -20.03, -7.47, Q, { escala: 0.83 }),
-        movel('armario', 'armario-alto.obj', -30.17, -4.67, Math.PI)
+        movel('equipamento_quebrado_08', 'computador2.obj', -20.03, -7.47, -Q,
+            { nome: 'equipamentoQuebrado08', dy: TAMPO * 0.83 + 0.398, escala: 0.72, solido: false }),
+        movel('armario', 'armario-alto.obj', -30.17, -4.67, Math.PI),
+        itemMissao('chave02', -21.30, 0.67, -10.91, [0.95, 0.8, 0.15]),
     ],
     GesadPesquisa: [
         ...bancadaPesquisa('bancada_norte', -16.28, -11.21, [1]),
@@ -102,13 +122,17 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         ...[[-12.22, -9.96], [-11.40, -9.24], [-12.34, -8.82]].map(([x, z], i) =>
             movel(`pufe_${i}`, 'pufe.obj', x + 0.299, z + 0.299, 0, { dy: 0.588, escala: 0.59 })),
         movel('rack', 'rack-baixo.obj', -9.57, -5.79, -Q),
-        movel('lousa', 'lousa-terreo.obj', -9.13, -5.79, -Q, { dy: 1.18, escala: 0.56 })
+        movel('lousa', 'lousa-terreo.obj', -9.13, -5.79, -Q, { dy: 1.18, escala: 0.56 }),
     ],
     Lasid: [
         ...pilhaCaixas('caixas_oeste', -30.13, 10.96, -0.16),
         ...pilhaCaixas('caixas_centro', -28.98, 11.01),
         ...pilhaCaixas('caixas_leste', -27.65, 11.0, 0.14),
-        movel('caixa_avulsa', 'caixa.obj', -30.08, 9.83)
+        movel('caixa_avulsa', 'caixa.obj', -30.08, 9.83),
+        movel('lixeira', 'lixeira.obj', -37.58, 4.42, 0,
+            { nome: 'lixeira_lagic', interativo: true }),
+        { ...itemMissao('lixo05', -31.40, 0.05, 11.59, [0.08, 0.08, 0.08]), podePegar: false },
+        coletavelMissao('pilha07', -30.60, 0.06, 4.41)
     ],
     Larces: [
         ...[-22.37, -19.04, -15.71].flatMap((x, i) =>
@@ -120,13 +144,15 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         movel('sofa', 'sofa-recepcao.obj', -10.78, 9.08, -Q, { escala: 0.84 }),
         movel('mesa_lateral_norte', 'mesa-lateral.obj', -12.57, 8.87),
         movel('mesa_lateral_sul', 'mesa-lateral.obj', -12.57, 10.01),
-        movel('poltrona', 'poltrona.obj', -12.53, 11.18, Math.PI)
+        movel('poltrona', 'poltrona.obj', -12.53, 11.18, Math.PI),
+        coletavelMissao('pilha08', -17.95, 0.06, 4.43)
     ],
     Secretaria: [
         ...posto('principal', 3.73, 6.43),
         ...posto('posto_oeste', 1.17, 10.03),
         ...posto('posto_leste', 4.65, 10.03),
-        movel('armario', 'armario-alto.obj', 4.44, 4.63)
+        movel('armario', 'armario-alto.obj', 4.44, 4.63),
+        { ...itemMissao('lixo06', 6.60, 0.05, 11.57, [0.08, 0.08, 0.08]), podePegar: false }
     ],
     Copa: [
         movel('geladeira', 'geladeira.obj', 5.93, -9.22, Q),
@@ -137,12 +163,19 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
     ],
     Embrapii: [
         ...reuniaoVertical('mesa_oeste', 11.37, 8.75, 'bancada-dupla.obj', false),
+        movel('equipamento_quebrado_05', 'computador2.obj', 11.37, 7.39, Q,
+            { nome: 'equipamentoQuebrado05', dy: 1.178, escala: 0.72, solido: false }),
         ...reuniaoVertical('mesa_leste', 15.83, 8.75, 'bancada-dupla.obj', false),
+        movel('equipamento_quebrado_06', 'computador2.obj', 15.83, 10.11, -Q,
+            { nome: 'equipamentoQuebrado06', dy: 1.178, escala: 0.72, solido: false }),
         coletavelMissao('pilha02', 11.37, 0.84, 10.10)
     ],
     Sala104: salaComMesaDeApoio(18.86),
     Sala105: salaComDoisPostos(22.69, 25.24, 1),
-    Sala106: salaComMesaDeApoio(24.54),
+    Sala106: salaComMesaDeApoio(24.54, {
+        pcQuebrado: 'equipamentoQuebrado07',
+        lixeira: { nome: 'lixeira_sala106', x: 21.50, z: -4.40 }
+    }),
     Sala107: salaComDoisPostos(28.82, 31.46, 1),
     Sala108: salaComDoisPostos(28.79, 31.56, -1),
     Sala109: salaComDoisPostos(34.83, 37.46, 1),

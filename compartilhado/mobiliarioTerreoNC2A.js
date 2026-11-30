@@ -134,12 +134,12 @@ export const MOBILIARIO_TERREO_NC2A = {
     CAIS: reuniaoCAIS(),
     Sala002: [
         ...salaAula(24, 26.92, 9.12, [28.48, 29.94], FILEIRAS_SALA,
-            { nome: 'mesaEscritorio01', interativo: true }),
+            { nome: 'mesaEscritorio01', interativo: false }),
         movel('equipamento_quebrado', 'computador2.obj', 26.67, 9.3, -QUARTO_DE_VOLTA,
             { nome: 'equipamentoQuebrado01', dy: 1.178, escala: 0.72, solido: false }),
        movel('lixeira', 'lixeira.obj', 30.42, 4.93, 0,
             { nome: 'lixeira_sala002_000', interativo: true }),
-        itemMissao('chave01', 27.22, 0.84, 8.53, [0.9, 0.2, 0.2]),
+        itemMissao('chave_sala_9', 27.22, 0.84, 8.53, [0.9, 0.2, 0.2]),
         itemMissao('ferramenta01', 27.22, 0.84, 9.65, [0.1, 0.8, 0.25])
     ],
     'Sala002.001': [
@@ -169,11 +169,20 @@ export const MOBILIARIO_TERREO_NC2A = {
         ...bancada('bancada_oeste', -37.08, -6.98, 1, [-8.68, -7.52, -6.36, -5.20]),
         ...mesaApoio('mesa_norte', -32.23, -8.23, -1),
         ...mesaApoio('mesa_sul', -32.23, -6.07, 1)
+    ],BanheiroFeminino: [
+        coletavelMissao('pilha03', -2.41, 0.06, -4.43)
     ],
     Laura: [
         ...bancada('bancada_oeste', -22.87, -8.74, 1, [-10.37, -9.23, -8.09, -6.95]),
         ...bancada('bancada_central', -16.62, -8.60, -1, [-10.31, -9.16, -8.01, -6.86]),
-        ...bancada('bancada_leste', -10.13, -8.62, -1, [-10.35, -9.19, -8.03, -6.87])
+        ...bancada('bancada_leste', -10.13, -8.62, -1, [-10.35, -9.19, -8.03, -6.87]),
+        coletavelMissao('pilha04', -9.43, 0.06, -4.40)
+    ],
+    'Sala002.016': [
+        coletavelMissao('pilha05', -44.59, 0.06, -11.58)
+    ],
+    Sala015: [
+        coletavelMissao('pilha06', -44.60, 0.06, 8.08)
     ],
     'Sala002.010': [
         ...salaAula(7, 10.32, 8.75,
