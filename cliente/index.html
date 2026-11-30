@@ -3,16 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WebGL2 - Dois cubos em rede</title>
+  <title>NC2A</title>
   <link rel="stylesheet" href="./css/estilos.css">
   <link rel="stylesheet" href="/css/hud.css">
+  <link rel="stylesheet" href="/css/menu.css">
 </head>
 <body>
     <main>
         <canvas id="jogo"></canvas>
     </main>
 
-    <div id="mira">+</div>
+    <div id="mira" aria-hidden="true" hidden>+</div>
+
+    <section id="menu-entrada" class="nc2a-menu" aria-labelledby="menu-titulo">
+        <div class="menu-cartao">
+            <header class="menu-identidade">
+                <div class="nc2a-logo" aria-hidden="true">N</div>
+                <div class="nc2a-identidade-textos">
+                    <span class="nc2a-subtitulo">Núcleo de Computação</span>
+                    <strong class="nc2a-nome">NC2A</strong>
+                </div>
+            </header>
+            <form id="menu-formulario" class="menu-formulario" novalidate>
+                <h1 id="menu-titulo">Entrar no jogo</h1>
+                <div class="menu-rotulo">
+                    <label for="menu-nome">Nome do jogador</label>
+                    <span id="menu-contagem"></span>
+                </div>
+                <input id="menu-nome" name="nome" type="text" autocomplete="nickname"
+                       aria-describedby="menu-dica menu-contagem menu-aviso" required>
+                <p id="menu-dica">Seu nome aparece acima do personagem.</p>
+                <button id="menu-confirmar" type="submit" disabled>Confirmar</button>
+                <p id="menu-aviso" role="status" aria-live="polite">Carregando o campus…</p>
+            </form>
+        </div>
+    </section>
 
     <script type="module" src="./principal.js"></script>
 </body>

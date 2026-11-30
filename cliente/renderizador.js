@@ -4,6 +4,7 @@ import { criarIluminacao, GLSL_ILUMINACAO } from "./iluminacao.js";
 import { criarDesenhadorGLB } from "./renderizadorGLB.js";
 import { Mesh } from "./mesh.js";
 import { criarPlacasNC2A } from "./placasNC2A.js";
+import { criarNomesJogadores } from "./nomesJogadores.js";
 
 const caminhosTexturas = {
   "office-desk.obj": "/texturas/office-desk_body_basecolor.jpg",
@@ -141,6 +142,7 @@ void main() {
 `;
 
 const ALTURA_CAMERA = 1.55;
+const ESCALA_PERSONAGEM = 0.85;
 
 function compilarShader(gl, tipo, codigoFonte) {
   const shader = gl.createShader(tipo);
@@ -434,6 +436,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
   const uniformeDirecaoSol = gl.getUniformLocation(programa, "uDirecaoSol");
   const cubo = new Mesh(gl, verticesCubo(), null, null);
   const placas = criarPlacasNC2A(gl, modelos["nc2a.obj"]);
+  const nomesJogadores = criarNomesJogadores(gl);
   const matrizPlacas = translacao(0, 0, 0);
   const materialPlacas = { ambient: [1.8, 1.8, 1.8], specular: [0, 0, 0] };
 
@@ -490,6 +493,8 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         raio: esfera.raio * (objeto.escala ?? 1),
       };
     });
+  const objetosDoMenu = objetos.filter(objeto => objeto.modelo === 'nc2a.obj' ||
+    objeto.sala === SALA_EXTERIOR_NC2A || objeto.luz);
 
   gl.useProgram(programa);
   gl.enable(gl.DEPTH_TEST);
@@ -679,13 +684,13 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
       itens = [],
       portas = [],
       estadoEnergia = {},
-      coletaveis = []
+      cameraExterna = null,
     ) {
       const energiaLigada = estadoEnergia.energiaLigada ?? true;
       gl.useProgram(programa);
       gl.uniform1i(uniformeEnergiaLigada, energiaLigada ? 1 : 0);
 
-      const escalaTela = Math.min(window.devicePixelRatio || 1, 2);
+      const escalaTela = Math.min(window.devicePixelRatio || 1, cameraExterna ? 1 : 2);
       const largura = Math.floor(canvas.clientWidth * escalaTela);
       const altura = Math.floor(canvas.clientHeight * escalaTela);
 
@@ -710,6 +715,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         return { ...jogador, y };
       });
       alturasVisuais = alturasDoQuadro;
+      nomesJogadores.manter(jogadores);
 
       const portasPorNome = new Map(portas.map((porta) => [porta.nome, porta]));
       const matrizesPortas = new Map();
@@ -724,7 +730,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const projecao = perspectiva(
-        Math.PI / 4,
+        cameraExterna?.campoVisao ?? Math.PI / 4,
         canvas.width / canvas.height,
         0.1,
         150,
@@ -734,9 +740,9 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         (jogador) => String(jogador.id) === String(meuId),
       );
 
-      const olho = meuJogador
+      const olho = cameraExterna?.olho ?? (meuJogador
         ? [meuJogador.x, (meuJogador.y ?? 0) + ALTURA_CAMERA, meuJogador.z]
-        : [0, 2, 3];
+        : [0, 2, 3]);
 
       const { anguloHorizontal, anguloVertical } = orientacao;
       // limitar o yaw e o pitch
@@ -745,7 +751,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
       gl.uniform3fv(uniformePosicaoCamera, olho);
 
       // olha + direção produz um alvo da câmera em primeira pessoa
-      const alvo = [
+      const alvo = cameraExterna?.alvo ?? [
         olho[0] + Math.sin(anguloHorizontal) * cosVertical,
         olho[1] + Math.sin(anguloVertical),
         olho[2] - Math.cos(anguloHorizontal) * cosVertical,
@@ -827,7 +833,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         });
       }
 
-      for (const objeto of objetos) {
+      for (const objeto of cameraExterna ? objetosDoMenu : objetos) {
         // Evita enviar malhas de mobília fora do campo de visão à GPU.
         if (objeto.centro) {
           const [x, y, z] = objeto.centro;
@@ -927,16 +933,15 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
         const desenhadorPersonagem = desenhadoresPersonagens[jogador.cubo];
         const matrizesJogador = matrizesOssosPorJogador.get(String(jogador.id));
+        const usarPersonagem = desenhadorPersonagem && matrizesJogador;
 
-        if (desenhadorPersonagem && matrizesJogador) {
-          const escala = 0.85;
-
+        if (usarPersonagem) {
           // Usa a direção informada pelo servidor, se existir.
           let angulo = jogador.anguloHorizontal ?? 0;
 
           const posicao = translacao(
             jogador.x,
-            (jogador.y ?? 0) + desenhadorPersonagem.deslocamentoSolo * escala,
+            jogador.y + desenhadorPersonagem.deslocamentoSolo * ESCALA_PERSONAGEM,
             jogador.z,
           );
 
@@ -945,7 +950,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
           const matrizModelo = multiplicar(
             posicao,
-            multiplicar(rotacao, escalaUniforme(escala)),
+            multiplicar(rotacao, escalaUniforme(ESCALA_PERSONAGEM)),
           );
 
           const matrizMVP = multiplicar(camera, matrizModelo);
@@ -977,12 +982,47 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
             null,
           );
         }
+
+        if (jogador.nome) {
+          const { largura, altura, material } = nomesJogadores.obter(jogador.nome);
+          const alturaPersonagem = usarPersonagem ? desenhadorPersonagem.altura * ESCALA_PERSONAGEM : 0.8;
+          const matrizNome = rotacaoY(Math.atan2(olho[0] - jogador.x, olho[2] - jogador.z));
+          matrizNome[0] *= largura;
+          matrizNome[2] *= largura;
+          matrizNome[5] = altura;
+          matrizNome[12] = jogador.x;
+          matrizNome[13] = jogador.y + alturaPersonagem + 0.23;
+          matrizNome[14] = jogador.z;
+          desenharMalha(nomesJogadores.malha, multiplicar(camera, matrizNome), matrizNome,
+            [0, 0, 0], null, material);
+        }
       }
 
-      for (const item of [...itens, ...coletaveis]) {
+      for (const item of itens) {
         if (!item.visivel) continue;
 
-        if (item.ehBloco) {
+        const partes = malhasOBJ[item.modelo];
+        if (partes) {
+          const matrizModelo = multiplicar(
+            translacao(item.x, item.y, item.z),
+            rotacaoY(item.rotacaoY ?? 0, item.escala ?? 1),
+          );
+          const matrizFinal = multiplicar(camera, matrizModelo);
+          const textura = texturasOBJ[item.modelo] ?? null;
+
+          for (const parte of partes) {
+            const material = parte.material;
+            desenharParte(
+              parte,
+              matrizFinal,
+              matrizModelo,
+              material?.diffuse ||
+                (textura ? [1, 1, 1] : (item.cor ?? [0.7, 0.7, 0.7])),
+              material?.diffuseMap || textura,
+              material?.uvTransform,
+            );
+          }
+        } else if (item.ehBloco) {
           const escala = (item.tamanho ?? 0.8) / 0.8;
           const matrizModelo = multiplicar(
             translacao(item.x, item.y, item.z),
@@ -997,21 +1037,6 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
             item.cor ?? [0.9, 0.2, 0.2],
             null,
           );
-        } else if (item.modelo && malhasOBJ[item.modelo]) {
-          const matrizModelo = multiplicar(translacao(item.x, item.y, item.z), rotacaoY(item.rotacaoY ?? 0, item.escala ?? 1));
-          const textura = texturasOBJ[item.modelo] ?? null;
-
-          for (const parte of malhasOBJ[item.modelo]) {
-            const material = parte.material;
-            desenharParte(
-              parte,
-              matrizFinal,
-              matrizModelo,
-              material?.diffuse ||
-                (textura ? [1, 1, 1] : (item.cor ?? [0.7, 0.7, 0.7])),
-              material?.diffuseMap || textura,
-            );
-          }
         }
       }
 

@@ -421,7 +421,8 @@ export class Jogo {
                                 jogador.id,
                                 {
                                     x: lixeira.posicao.x,
-                                    y: lixeira.posicao.y + 0.35,
+                                    // O saco tem a origem na base e deve assentar dentro da lixeira.
+                                    y: lixeira.posicao.y + 0.085 * lixeira.escala,
                                     z: lixeira.posicao.z
                                 },
                                 false // fica visível dentro da lixeira e não pode mais ser pego
@@ -436,7 +437,7 @@ export class Jogo {
     }
 
 
-    adicionarJogador(conexao) {
+    adicionarJogador(conexao, nome = 'Jogador') {
         if (!this.inicializado) {
             return null;
         }
@@ -480,6 +481,7 @@ export class Jogo {
 
         const jogador = {
             id: this.proximoId++,
+            nome,
             cubo,
             conexao,
 
@@ -845,12 +847,21 @@ export class Jogo {
                     item.soltar(
                         posicao ?? {
                             x: jogador.x,
-                            y: jogador.y + 0.2,
+                            y: jogador.y + (item.mesh ? 0 : 0.2),
                             z: jogador.z
                         },
                         podePegar,
                         jogador
                     );
+
+                    const { x, y, z } = item.posicao;
+                    const andarDestino = y >= PISO_SUPERIOR ? 'Andar01' : 'Andar00';
+                    const nomeSala = obterSalaEmPosicao(andarDestino, x, z);
+                    const salaDestino = this.predio.andares[andarDestino].salas[nomeSala];
+                    if (salaDestino && salaDestino !== sala) {
+                        delete sala.objetos[item.nome];
+                        salaDestino.objetos[item.nome] = item;
+                    }
 
                     jogador.itemSegurado = null;
                     return true;
@@ -1140,6 +1151,7 @@ export class Jogo {
                 ...this.jogadores.values()
             ].map(jogador => ({
                 id: jogador.id,
+                nome: jogador.nome,
                 cubo: jogador.cubo,
 
                 x: Number(jogador.x.toFixed(4)),
@@ -1175,6 +1187,8 @@ export class Jogo {
                                     modelo: item.mesh,
                                     cor: item.cor,
                                     tamanho: item.tamanho,
+                                    rotacaoY: item.rotacaoY,
+                                    escala: item.escala,
 
                                     x: item.posicao.x,
                                     y: item.posicao.y,
@@ -1202,6 +1216,8 @@ export class Jogo {
                                     modelo: coletavel.mesh,
                                     cor: coletavel.cor,
                                     tamanho: coletavel.tamanho,
+                                    rotacaoY: coletavel.rotacaoY,
+                                    escala: coletavel.escala,
 
                                     x: coletavel.posicao.x,
                                     y: coletavel.posicao.y,

@@ -1,0 +1,47 @@
+newmtl PlasticoGrafite
+Ka 0.21 0.225 0.25
+Kd 0.21 0.225 0.25
+Ks 0.21 0.21 0.21
+Ns 26
+
+newmtl FrenteMetal
+Ka 0.34 0.38 0.43
+Kd 0.34 0.38 0.43
+Ks 0.35 0.35 0.35
+Ns 44
+
+newmtl PortaEscura
+Ka 0.048 0.051 0.057
+Kd 0.048 0.051 0.057
+Ks 0.1 0.1 0.1
+Ns 17
+
+newmtl Contato
+Ka 0.57 0.48 0.31
+Kd 0.57 0.48 0.31
+Ks 0.45 0.45 0.45
+Ns 65
+
+newmtl Led
+Ka 0.28 0.56 0.61
+Kd 0.28 0.56 0.61
+Ks 0.26 0.26 0.26
+Ns 28
+
+newmtl AluminioEscovado
+Ka 0.46 0.49 0.54
+Kd 0.46 0.49 0.54
+Ks 0.5 0.5 0.5
+Ns 70
+
+newmtl Tecla
+Ka 0.27 0.29 0.32
+Kd 0.27 0.29 0.32
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl TeclaMod
+Ka 0.37 0.4 0.44
+Kd 0.37 0.4 0.44
+Ks 0.12 0.12 0.12
+Ns 24

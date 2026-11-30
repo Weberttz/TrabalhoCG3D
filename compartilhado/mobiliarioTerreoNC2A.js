@@ -1,8 +1,9 @@
-import { movel, pilhaCaixas, itemMissao, coletavelMissao } from './mobiliarioNC2A.js';
+import { estacaoLaboratorio, movel, pilhaCaixas, itemMissao, pilhaMissao } from './mobiliarioNC2A.js';
 
 // Coordenadas X/Z da planta anotada do térreo, com origem em (0, 0, 0).
 const QUARTO_DE_VOLTA = Math.PI / 2;
 const ALTURA_TAMPO = 0.78;
+const ALTURA_MESA_AULA = 0.79;
 
 const CORES_ESTOFADO = [
     [0.12, 0.42, 0.96],
@@ -104,17 +105,22 @@ function reuniaoCAIS() {
         movel('bancada_leste', 'bancada-laboratorio.obj', 44.31, -8.56, QUARTO_DE_VOLTA,
             { escala: 0.78 }),
         movel('apoio_noroeste', 'mesa-apoio-lab.obj', 28.31, -11.35),
+        movel('apoio_noroeste_switch', 'switch-rede.obj', 28.16, -11.34, 0.1,
+            { dy: ALTURA_TAMPO, solido: false }),
         movel('apoio_nordeste', 'mesa-apoio-lab.obj', 33.0, -11.35),
+        movel('apoio_nordeste_perifericos', 'kit-perifericos.obj', 33.0, -11.30, -0.14,
+            { dy: ALTURA_TAMPO, solido: false }),
         movel('apoio_sudeste', 'mesa-apoio-lab.obj', 39.65, -4.72),
+        movel('apoio_sudeste_ssd', 'ssd-externo.obj', 39.57, -4.75, Math.PI - 0.29,
+            { dy: ALTURA_TAMPO, solido: false }),
         movel('caneca', 'caneca.obj', 36.5, -8.32, 0, { dy: ALTURA_TAMPO, solido: false }),
         movel('radio', 'radio.obj', 29.1, -7.57, Math.PI,
             { nome: 'radio01', dy: 0.954, interativo: true }),
-            movel('radio', 'radio.obj', 29.1, -7.57, Math.PI,
-            { nome: 'radio01', dy: 0.954, interativo: true }),
-        itemMissao('ferramenta02', 28.31, 0.84, -11.35, [0.1, 0.8, 0.25]),
+        itemMissao('ferramenta02', 'chave-boca-dupla.obj', 28.31, ALTURA_TAMPO, -11.35,
+            { rotacaoY: QUARTO_DE_VOLTA }),
         movel('equipamento_quebrado_02', 'computador2.obj', 44.31, -8.56, QUARTO_DE_VOLTA,
             { nome: 'equipamentoQuebrado02', dy: 1.0, escala: 0.72, solido: false }),
-        { ...itemMissao('lixo03', 20.41, 0.05, -10.41, [0.08, 0.08, 0.08]), podePegar: false }
+        itemMissao('lixo03', 'saco.obj', 20.41, 0, -10.41, { podePegar: false })
     ];
 }
 
@@ -122,14 +128,14 @@ export const MOBILIARIO_TERREO_NC2A = {
     Corredor: [
         movel('extintor', 'extintor.obj', -1.43, -3.74, 0, { dy: 0.66 }),
         movel('filtro', 'filtro.obj', 12.65, 3.51, Math.PI),
-        { ...itemMissao('lixo01', 44.59, 0.05, 3.59, [0.08, 0.08, 0.08]), podePegar: false }
+        itemMissao('lixo01', 'saco.obj', 44.59, 0, 3.59, { podePegar: false })
     ],
     Recepcao: [
         movel('sofa', 'sofa-recepcao.obj', 6.2, 8.76, -QUARTO_DE_VOLTA),
         movel('lixeira', 'lixeira.obj', 6.45, 4.85, 0,
             { nome: 'lixeira_recepcao', interativo: true }),
         movel('extintor', 'extintor.obj', 6.73, 5.88, -QUARTO_DE_VOLTA, { dy: 0.66 }),
-        coletavelMissao('pilha01', 6.60, 0.06, 10.87)
+        pilhaMissao('pilha01', 6.60, 0, 10.87)
     ],
     CAIS: reuniaoCAIS(),
     Sala002: [
@@ -137,10 +143,11 @@ export const MOBILIARIO_TERREO_NC2A = {
             { nome: 'mesaEscritorio01', interativo: false }),
         movel('equipamento_quebrado', 'computador2.obj', 26.67, 9.3, -QUARTO_DE_VOLTA,
             { nome: 'equipamentoQuebrado01', dy: 1.178, escala: 0.72, solido: false }),
-       movel('lixeira', 'lixeira.obj', 30.42, 4.93, 0,
+        movel('lixeira', 'lixeira.obj', 30.42, 4.93, 0,
             { nome: 'lixeira_sala002_000', interativo: true }),
-        itemMissao('chave_sala_9', 27.22, 0.84, 8.53, [0.9, 0.2, 0.2]),
-        itemMissao('ferramenta01', 27.22, 0.84, 9.65, [0.1, 0.8, 0.25])
+        itemMissao('chave_sala_9', 'chave.obj', 27.22, ALTURA_MESA_AULA, 8.53),
+        itemMissao('ferramenta01', 'chave-boca-dupla.obj', 27.22, ALTURA_MESA_AULA, 9.65,
+            { rotacaoY: QUARTO_DE_VOLTA })
     ],
     'Sala002.001': [
         ...salaAula(31, 33.98, 9.15, [35.59, 37.04], FILEIRAS_SALA),
@@ -151,7 +158,7 @@ export const MOBILIARIO_TERREO_NC2A = {
         ...salaAula(38, 41.0, 9.16, [42.63, 44.07], FILEIRAS_SALA),
         movel('lixeira', 'lixeira.obj', 44.42, 4.87, 0,
             { nome: 'lixeira_sala002_002', interativo: true }),
-        { ...itemMissao('lixo02', 38.40, 0.05, 11.60, [0.08, 0.08, 0.08]), podePegar: false }
+        itemMissao('lixo02', 'saco.obj', 38.40, 0, 11.60, { podePegar: false })
     ],
     'Sala002.004': [7, 8.82, 10.65].flatMap((z, i) => [
         movel(`mesa_${i}`, 'mesa-reuniao.obj', -28.9, z),
@@ -169,20 +176,22 @@ export const MOBILIARIO_TERREO_NC2A = {
         ...bancada('bancada_oeste', -37.08, -6.98, 1, [-8.68, -7.52, -6.36, -5.20]),
         ...mesaApoio('mesa_norte', -32.23, -8.23, -1),
         ...mesaApoio('mesa_sul', -32.23, -6.07, 1)
-    ],BanheiroFeminino: [
-        coletavelMissao('pilha03', -2.41, 0.06, -4.43)
+    ],
+    BanheiroFeminino: [
+        pilhaMissao('pilha03', -2.41, 0, -4.43)
     ],
     Laura: [
         ...bancada('bancada_oeste', -22.87, -8.74, 1, [-10.37, -9.23, -8.09, -6.95]),
         ...bancada('bancada_central', -16.62, -8.60, -1, [-10.31, -9.16, -8.01, -6.86]),
         ...bancada('bancada_leste', -10.13, -8.62, -1, [-10.35, -9.19, -8.03, -6.87]),
-        coletavelMissao('pilha04', -9.43, 0.06, -4.40)
+        pilhaMissao('pilha04', -9.43, 0, -4.40)
     ],
     'Sala002.016': [
-        coletavelMissao('pilha05', -44.59, 0.06, -11.58)
+        ...estacaoLaboratorio(1, -41.5, -8),
+        pilhaMissao('pilha05', -44.59, 0, -11.58)
     ],
     Sala015: [
-        coletavelMissao('pilha06', -44.60, 0.06, 8.08)
+        pilhaMissao('pilha06', -44.60, 0, 8.08)
     ],
     'Sala002.010': [
         ...salaAula(7, 10.32, 8.75,
@@ -198,8 +207,6 @@ export const MOBILIARIO_TERREO_NC2A = {
         ...mesaGrupo('grupo_sudoeste', 6.76, -6.69),
         ...mesaGrupo('grupo_nordeste', 17.63, -10.14),
         ...mesaGrupo('grupo_sudeste', 17.72, -6.52),
-        ...mesaComPufes('mesa_redonda_norte', 12.39, -9.83),
-        ...mesaComPufes('mesa_redonda_sul', 12.51, -6.65),
         ...mesaComPufes('mesa_redonda_norte', 12.39, -9.83),
         ...mesaComPufes('mesa_redonda_sul', 12.51, -6.65),
         movel('equipamento_quebrado_03', 'computador2.obj', 7.02, -9.83, Math.PI,

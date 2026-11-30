@@ -1,12 +1,6 @@
-# Blender 5.3.0 MTL File: 'None'
-# www.blender.org
-
-newmtl Material_0.001
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.800000 0.800000 0.800000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
+newmtl Latao
+Ka 0.92 0.91 0.88
+Kd 0.98 0.97 0.94
+Ks 0.52 0.46 0.32
+Ns 90
+map_Kd ../texturas/chave-latao.webp

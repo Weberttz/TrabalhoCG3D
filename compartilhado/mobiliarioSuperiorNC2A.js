@@ -1,4 +1,4 @@
-import { movel, pilhaCaixas, coletavelMissao, itemMissao } from './mobiliarioNC2A.js';
+import { movel, pilhaCaixas, pilhaMissao, itemMissao } from './mobiliarioNC2A.js';
 
 // Coordenadas da planta superior, medidas na origem do OBJ do NC2A.
 const Q = Math.PI / 2;
@@ -87,10 +87,10 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
     Corredor: [
         movel('extintor', 'extintor.obj', -1.43, -3.74, 0, { dy: 0.66 }),
         movel('filtro', 'filtro.obj', 12.85, 3.48, Math.PI),
-        { ...itemMissao('lixo04', -44.58, 0.05, 3.59, [0.08, 0.08, 0.08]), podePegar: false },
-        coletavelMissao('pilha09', -10.41, 0.06, 3.58),
-        coletavelMissao('pilha10', 13.40, 0.06, 3.58),
-        coletavelMissao('pilha11', 26.67, 0.06, -3.60)
+        itemMissao('lixo04', 'saco.obj', -44.58, 0, 3.59, { podePegar: false }),
+        pilhaMissao('pilha09', -10.41, 0, 3.58),
+        pilhaMissao('pilha10', 13.40, 0, 3.58),
+        pilhaMissao('pilha11', 26.67, 0, -3.60)
     ],
     BanheiroFeminino: [],
     BanheiroMasculino: [
@@ -106,11 +106,13 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         movel('bancada_norte', 'bancada-laboratorio.obj', -22.42, -10.91, 0, { escala: 0.79 }),
         movel('equipamento_quebrado_09', 'computador2.obj', -22.42, -10.91, 0,
             { nome: 'equipamentoQuebrado09', dy: TAMPO * 0.79 + 0.398, escala: 0.72, solido: false }),
+        movel('bancada_norte_perifericos', 'kit-perifericos.obj', -23.64, -10.87, 0.12,
+            { dy: TAMPO * 0.79, solido: false }),
         movel('bancada_leste', 'bancada-laboratorio.obj', -20.03, -7.47, Q, { escala: 0.83 }),
         movel('equipamento_quebrado_08', 'computador2.obj', -20.03, -7.47, -Q,
             { nome: 'equipamentoQuebrado08', dy: TAMPO * 0.83 + 0.398, escala: 0.72, solido: false }),
         movel('armario', 'armario-alto.obj', -30.17, -4.67, Math.PI),
-        itemMissao('chave02', -21.30, 0.67, -10.91, [0.95, 0.8, 0.15]),
+        itemMissao('chave_larces', 'chave.obj', -21.30, TAMPO * 0.79, -10.91)
     ],
     GesadPesquisa: [
         ...bancadaPesquisa('bancada_norte', -16.28, -11.21, [1]),
@@ -122,17 +124,19 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         ...[[-12.22, -9.96], [-11.40, -9.24], [-12.34, -8.82]].map(([x, z], i) =>
             movel(`pufe_${i}`, 'pufe.obj', x + 0.299, z + 0.299, 0, { dy: 0.588, escala: 0.59 })),
         movel('rack', 'rack-baixo.obj', -9.57, -5.79, -Q),
-        movel('lousa', 'lousa-terreo.obj', -9.13, -5.79, -Q, { dy: 1.18, escala: 0.56 }),
+        movel('rack_switch', 'switch-rede.obj', -9.57, -6.03, -Q, { dy: 0.70, solido: false }),
+        movel('rack_ssd', 'ssd-externo.obj', -9.55, -5.44, -Q + 0.23, { dy: 0.70, solido: false }),
+        movel('lousa', 'lousa-terreo.obj', -9.13, -5.79, -Q, { dy: 1.18, escala: 0.56 })
     ],
     Lasid: [
         ...pilhaCaixas('caixas_oeste', -30.13, 10.96, -0.16),
         ...pilhaCaixas('caixas_centro', -28.98, 11.01),
         ...pilhaCaixas('caixas_leste', -27.65, 11.0, 0.14),
         movel('caixa_avulsa', 'caixa.obj', -30.08, 9.83),
-        movel('lixeira', 'lixeira.obj', -37.58, 4.42, 0,
-            { nome: 'lixeira_lagic', interativo: true }),
-        { ...itemMissao('lixo05', -31.40, 0.05, 11.59, [0.08, 0.08, 0.08]), podePegar: false },
-        coletavelMissao('pilha07', -30.60, 0.06, 4.41)
+        movel('lixeira', 'lixeira.obj', -30.55, 5.52, 0,
+            { nome: 'lixeira_lasid', interativo: true }),
+        itemMissao('lixo05', 'saco.obj', -30.65, 0, 11.59, { podePegar: false }),
+        pilhaMissao('pilha07', -30.60, 0, 4.41)
     ],
     Larces: [
         ...[-22.37, -19.04, -15.71].flatMap((x, i) =>
@@ -145,14 +149,14 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         movel('mesa_lateral_norte', 'mesa-lateral.obj', -12.57, 8.87),
         movel('mesa_lateral_sul', 'mesa-lateral.obj', -12.57, 10.01),
         movel('poltrona', 'poltrona.obj', -12.53, 11.18, Math.PI),
-        coletavelMissao('pilha08', -17.95, 0.06, 4.43)
+        pilhaMissao('pilha08', -17.95, 0, 4.43)
     ],
     Secretaria: [
         ...posto('principal', 3.73, 6.43),
         ...posto('posto_oeste', 1.17, 10.03),
         ...posto('posto_leste', 4.65, 10.03),
         movel('armario', 'armario-alto.obj', 4.44, 4.63),
-        { ...itemMissao('lixo06', 6.60, 0.05, 11.57, [0.08, 0.08, 0.08]), podePegar: false }
+        itemMissao('lixo06', 'saco.obj', 6.60, 0, 11.57, { podePegar: false })
     ],
     Copa: [
         movel('geladeira', 'geladeira.obj', 5.93, -9.22, Q),
@@ -168,9 +172,12 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         ...reuniaoVertical('mesa_leste', 15.83, 8.75, 'bancada-dupla.obj', false),
         movel('equipamento_quebrado_06', 'computador2.obj', 15.83, 10.11, -Q,
             { nome: 'equipamentoQuebrado06', dy: 1.178, escala: 0.72, solido: false }),
-        coletavelMissao('pilha02', 11.37, 0.84, 10.10)
+        pilhaMissao('pilha02', 11.37, TAMPO, 10.10)
     ],
-    Sala104: salaComMesaDeApoio(18.86),
+    Sala104: [
+        ...salaComMesaDeApoio(18.86),
+        movel('apoio_ssd', 'ssd-externo.obj', 19.26, -6.14, 0.38, { dy: TAMPO, solido: false })
+    ],
     Sala105: salaComDoisPostos(22.69, 25.24, 1),
     Sala106: salaComMesaDeApoio(24.54, {
         pcQuebrado: 'equipamentoQuebrado07',
