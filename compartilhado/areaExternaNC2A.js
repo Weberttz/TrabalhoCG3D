@@ -31,8 +31,9 @@ function instanciarArvores(posicoes, setor, solido) {
 
 export const OBJETOS_AREA_EXTERNA_NC2A = [
     { nome: 'entorno_campus', modelo: 'entorno-campus.obj', x: 0, y: 0, z: 0, solido: false },
+    { nome: 'jardim_nc2a', modelo: 'jardim-nc2a.obj', x: 0, y: 0, z: 0, solido: false },
     { nome : 'sol', modelo: 'sol.obj', x: 85, y: 60, z: 45, escala: 3, solido: false},
-    { nome : 'sapo', modelo: 'sapo.obj', x: -31.0031, y: 0, z: 17.9339, solido: true},
+    { nome: 'sapo', modelo: 'sapo.obj', x: -30.98, y: 0, z: 17.93, escala: 0.8, rotacaoY: Math.PI / 3, solido: false },
     ...instanciarArvores(arvoresJogaveis, 'gramado', true),
     ...instanciarArvores(arvoresCenario, 'entorno', false)
 ].map(objeto => ({ ...objeto, sala: SALA_EXTERIOR_NC2A, andar: 'Andar00' }));

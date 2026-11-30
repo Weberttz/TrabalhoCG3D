@@ -1,0 +1,81 @@
+# Folhagens, flores e solo dos canteiros do NC2A.
+
+newmtl terra_canteiro
+Kd 0.22 0.16 0.105
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl folha_verde
+Kd 0.31 0.55 0.14
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl folha_sombra
+Kd 0.21 0.42 0.09
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl folha_nova
+Kd 0.4 0.62 0.2
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl forracao_roxa
+Kd 0.36 0.2 0.33
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl forracao_vinho
+Kd 0.27 0.11 0.23
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl forracao_violeta
+Kd 0.44 0.25 0.43
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl dracena_bordo
+Kd 0.29 0.15 0.23
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl haste_bordo
+Kd 0.3 0.22 0.195
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl flor_coral
+Kd 0.91 0.34 0.32
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl flor_salmao
+Kd 0.91 0.48 0.39
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl capim_verde
+Kd 0.31 0.48 0.15
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl capim_luz
+Kd 0.41 0.56 0.205
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl pedrisco_claro
+Kd 0.63 0.61 0.58
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl pedrisco_escuro
+Kd 0.5 0.46 0.42
+Ks 0.02 0.02 0.02
+Ns 14
+
+newmtl pedra_jardim
+Kd 0.51 0.48 0.4
+Ks 0.02 0.02 0.02
+Ns 14

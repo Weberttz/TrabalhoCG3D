@@ -327,6 +327,33 @@ test('o gramado cobre os jardins e preserva o piso do NC2A e a rua', async () =>
     }
 });
 
+test('os canteiros e o sapo ficam fora da passagem e usam os materiais do entorno', async () => {
+    const [jardim, sapo] = await Promise.all([
+        lerModeloComMateriais('jardim-nc2a.obj'),
+        lerModeloComMateriais('sapo.obj')
+    ]);
+    for (const nome of ['folha_verde', 'flor_coral', 'forracao_roxa', 'dracena_bordo', 'capim_verde']) {
+        assert.ok(jardim.malhas.some(malha => malha.material === nome), nome);
+    }
+    const passagem = (x, z) => (x >= -43 && x <= 7 && z >= 20 && z <= 28) ||
+        (x >= -1 && x <= 7 && z >= 12 && z < 20);
+    for (const malha of jardim.malhas) {
+        assert.ok(jardim.materiais[malha.material], malha.material);
+        assert.equal(malha.normais.length, malha.posicoes.length);
+        for (let i = 0; i < malha.posicoes.length; i += 3) {
+            const [x, y, z] = malha.posicoes.slice(i, i + 3);
+            assert.ok(y >= 0 && !passagem(x, z), `${malha.material} em ${x}, ${z}`);
+        }
+    }
+    const instancia = obterObjetosMapa().find(objeto => objeto.nome === 'sapo');
+    assert.equal(instancia.solido, false);
+    assert.equal(instancia.y, 0);
+    assert.equal(passagem(instancia.x, instancia.z), false);
+    assert.ok(sapo.totalVertices / 3 < 10000);
+    assert.equal(sapo.texturas.length * 3, sapo.posicoes.length * 2);
+    await readFile(new URL(sapo.materiais.Sapo.diffuseMap, sapo.biblioteca));
+});
+
 test('a estrada encara a placa e o vizinho paralelo tem a entrada na fachada oposta', async () => {
     const [nc2a, entorno] = await Promise.all([
         lerModeloComMateriais('nc2a.obj'),
