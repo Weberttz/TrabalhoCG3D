@@ -54,6 +54,11 @@ function obterNomeMissao(task) {
     return `${base} (${prontos}/${task.alvos.length})`;
   }
 
+  if (typeof task.total === "number" && task.total > 0) {
+    const base = task.titulo || "Recolher e descartar lixos";
+    return `${base} (${task.descartados ?? 0}/${task.total})`;
+  }
+
   return (
     task.titulo ||
     String(task.id)
@@ -61,7 +66,6 @@ function obterNomeMissao(task) {
       .replaceAll("_", " ")
   );
 }
-
 // Animações
 
 function escolherAnimacao(teclas = {}) {
@@ -219,11 +223,15 @@ async function iniciarJogo() {
 
       // Missões globais da equipe
 
-      const minhasMissoes = (estado?.tasks ?? []).map((task) => ({
-        id: task.id,
-        nome: obterNomeMissao(task),
-        concluida: task.concluida === true || task.status === "concluida",
-      }));
+      // Missões globais ativas da equipe
+
+      const minhasMissoes = (estado?.tasks ?? [])
+        .filter((task) => task.ativa !== false)
+        .map((task) => ({
+          id: task.id,
+          nome: obterNomeMissao(task),
+          concluida: task.concluida === true || task.status === "concluida",
+        }));
 
       // Alerta de missões
 

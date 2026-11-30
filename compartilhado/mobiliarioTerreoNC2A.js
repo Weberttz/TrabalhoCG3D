@@ -117,18 +117,21 @@ function reuniaoCAIS() {
             { nome: 'radio01', dy: 0.954, interativo: true }),
         itemMissao('ferramenta02', 28.31, 0.84, -11.35, [0.1, 0.8, 0.25]),
         movel('equipamento_quebrado_02', 'computador2.obj', 44.31, -8.56, QUARTO_DE_VOLTA,
-            { nome: 'equipamentoQuebrado02', dy: 1.0, escala: 0.72, solido: false })
+            { nome: 'equipamentoQuebrado02', dy: 1.0, escala: 0.72, solido: false }),
+        { ...itemMissao('lixo03', 20.41, 0.05, -10.41, [0.08, 0.08, 0.08]), podePegar: false }
     ];
 }
 
 export const MOBILIARIO_TERREO_NC2A = {
     Corredor: [
         movel('extintor', 'extintor.obj', -1.43, -3.74, 0, { dy: 0.66 }),
-        movel('filtro', 'filtro.obj', 12.65, 3.51, Math.PI)
+        movel('filtro', 'filtro.obj', 12.65, 3.51, Math.PI),
+        { ...itemMissao('lixo01', 44.59, 0.05, 3.59, [0.08, 0.08, 0.08]), podePegar: false }
     ],
     Recepcao: [
         movel('sofa', 'sofa-recepcao.obj', 6.2, 8.76, -QUARTO_DE_VOLTA),
-        movel('lixeira', 'lixeira.obj', 6.45, 4.85),
+        movel('lixeira', 'lixeira.obj', 6.45, 4.85, 0,
+            { nome: 'lixeira_recepcao', interativo: true }),
         movel('extintor', 'extintor.obj', 6.73, 5.88, -QUARTO_DE_VOLTA, { dy: 0.66 })
     ],
     CAIS: reuniaoCAIS(),
@@ -137,18 +140,21 @@ export const MOBILIARIO_TERREO_NC2A = {
             { nome: 'mesaEscritorio01', interativo: true }),
         movel('equipamento_quebrado', 'computador2.obj', 26.67, 9.3, -QUARTO_DE_VOLTA,
             { nome: 'equipamentoQuebrado01', dy: 1.178, escala: 0.72, solido: false }),
-        movel('lixeira', 'lixeira.obj', 30.42, 4.93, 0,
-            { nome: 'lixeira01', interativo: true }),
+       movel('lixeira', 'lixeira.obj', 30.42, 4.93, 0,
+            { nome: 'lixeira_sala002_000', interativo: true }),
         itemMissao('chave01', 27.22, 0.84, 8.53, [0.9, 0.2, 0.2]),
         itemMissao('ferramenta01', 27.22, 0.84, 9.65, [0.1, 0.8, 0.25])
     ],
     'Sala002.001': [
         ...salaAula(31, 33.98, 9.15, [35.59, 37.04], FILEIRAS_SALA),
-        movel('lixeira', 'lixeira.obj', 37.36, 5.05)
+        movel('lixeira', 'lixeira.obj', 37.36, 5.05, 0,
+            { nome: 'lixeira_sala002_001', interativo: true })
     ],
     'Sala002.002': [
         ...salaAula(38, 41.0, 9.16, [42.63, 44.07], FILEIRAS_SALA),
-        movel('lixeira', 'lixeira.obj', 44.42, 4.87)
+        movel('lixeira', 'lixeira.obj', 44.42, 4.87, 0,
+            { nome: 'lixeira_sala002_002', interativo: true }),
+        { ...itemMissao('lixo02', 38.40, 0.05, 11.60, [0.08, 0.08, 0.08]), podePegar: false }
     ],
     'Sala002.004': [7, 8.82, 10.65].flatMap((z, i) => [
         movel(`mesa_${i}`, 'mesa-reuniao.obj', -28.9, z),
@@ -176,10 +182,12 @@ export const MOBILIARIO_TERREO_NC2A = {
         ...salaAula(7, 10.32, 8.75,
             [13.2, 14.58, 15.96, 17.34, 18.72, 20.1, 21.48, 22.86],
             [5.15, 6.57, 8, 9.43, 10.85]),
-        movel('lixeira', 'lixeira.obj', 7.95, 4.92)
+        movel('lixeira', 'lixeira.obj', 7.95, 4.92, 0,
+        { nome: 'lixeira_sala002_010', interativo: true })
     ],
     Google: [
-        movel('lixeira', 'lixeira.obj', 5.55, -8.2),
+        movel('lixeira', 'lixeira.obj', 5.55, -8.2, 0,
+        { nome: 'lixeira_google', interativo: true }),
         ...mesaGrupo('grupo_noroeste', 7.02, -9.83),
         ...mesaGrupo('grupo_sudoeste', 6.76, -6.69),
         ...mesaGrupo('grupo_nordeste', 17.63, -10.14),

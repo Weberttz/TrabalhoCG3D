@@ -7,6 +7,7 @@ import { Predio } from '../compartilhado/estruturaPredio.js';
 import {MAPA,obterAlvosPorta,obterObjetoInterativoProximo,obterObjetosMapa,obterSalaEmPosicao} from '../compartilhado/mapa.js';
 import { catalogarNC2A } from '../compartilhado/classificadorNC2A.js';
 import { TaskProximidade } from './tasks/TaskProximidade.js';
+import { TaskJogarLixo } from './tasks/TaskJogarLixo.js';
 
 const MUSICAS_RADIO = [
     '/audios/Reflections.mp3',
@@ -298,22 +299,55 @@ export class Jogo {
         });
         this.tasks.set(taskConserto.id, taskConserto);
 
-        this.configurarEventosItem('Sala002', NOME_FERRAMENTA, {
-            aoPegar: (item, jogador) => {
-                if (taskConserto.status === 'pendente') {
-                    taskConserto.atribuirPara(jogador);
-                }
-            },
-            aoSoltar: (item, jogador) => {
-                if (
-                    taskConserto.status === 'em_andamento' &&
-                    jogador &&
-                    taskConserto.jogadorId === jogador.id
-                ) {
-                    taskConserto.liberar();
+        const NOMES_LIXOS = ['lixo01', 'lixo02', 'lixo03'];
+
+        const taskLixo = new TaskJogarLixo({
+            id: 'task_lixo_global',
+            titulo: 'Recolher e descartar lixos',
+            itensLixo: NOMES_LIXOS,
+            ativa: false
+        });
+        this.tasks.set(taskLixo.id, taskLixo);
+
+        // Quando todos os computadores forem consertados, libera a task do lixo e habilita pegar os lixos
+        taskConserto.aoConcluir = () => {
+            console.log(`[Task ${taskConserto.id}] CONCLUÍDA pela equipe!`);
+            taskLixo.ativar();
+
+            for (const andar of Object.values(this.predio.andares)) {
+                for (const sala of Object.values(andar.salas)) {
+                    for (const nomeLixo of NOMES_LIXOS) {
+                        const itemLixo = sala.objetos[nomeLixo];
+                        if (itemLixo) {
+                            itemLixo.podePegar = true;
+                        }
+                    }
                 }
             }
-        });
+        };
+
+        // Todas as lixeiras de qualquer andar aceitam 1 lixo cada enquanto a task estiver ativa
+        for (const andar of Object.values(this.predio.andares)) {
+            for (const sala of Object.values(andar.salas)) {
+                for (const objeto of Object.values(sala.objetos)) {
+                    if (!objeto.nome?.startsWith('lixeira_')) continue;
+
+                    this.definirFuncaoInteracao(sala.nome, objeto.nome, (lixeira, jogador) => {
+                        if (taskLixo.descartarLixo(jogador, lixeira.nome)) {
+                            this.soltarItemJogador(
+                                jogador.id,
+                                {
+                                    x: lixeira.posicao.x,
+                                    y: lixeira.posicao.y + 0.35,
+                                    z: lixeira.posicao.z
+                                },
+                                false // fica visível dentro da lixeira e não pode mais ser pego
+                            );
+                        }
+                    }, andar.nome);
+                }
+            }
+        }
 
         this.inicializado = true;
     }
@@ -683,8 +717,8 @@ export class Jogo {
         return true;
     }
 
-    definirFuncaoInteracao(nomeSala, nomeObjeto, funcaoDeInteracao) {
-        const objeto = this.andar.salas[nomeSala]?.objetos[nomeObjeto];
+    definirFuncaoInteracao(nomeSala, nomeObjeto, funcaoDeInteracao, nomeAndar = 'Andar00') {
+        const objeto = this.predio.andares[nomeAndar]?.salas[nomeSala]?.objetos[nomeObjeto];
         if (!objeto || typeof objeto.interagir !== 'function') return false;
 
         objeto.acao = funcaoDeInteracao;
