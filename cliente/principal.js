@@ -299,15 +299,14 @@ async function iniciarJogo() {
       );
 
       const itens = estado?.itens ?? [];
-      const jaSegurandoAlgo = itens.some(
-        item => String(item.seguradoPor) === String(meuId)
-      );
 
-      const itensServidor = jaSegurandoAlgo ? [] : itens.map(item => ({
-        ...item,
-        item: true,
-        interativo: item.visivel && item.podePegar,
-      }));
+      const itensServidor = itens
+        .filter(item => String(item.seguradoPor) !== String(meuId))
+        .map(item => ({
+          ...item,
+          item: true,
+          interativo: item.visivel && item.podePegar,
+        }));
 
       const portasInterativas = (estado?.portas ?? [])
         .flatMap(porta => obterAlvosPorta(porta, meuJogador));

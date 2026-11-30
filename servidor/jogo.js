@@ -539,7 +539,10 @@ export class Jogo {
 
         const candidatos = Object.values(andar.salas)
             .flatMap(sala => Object.values(sala.objetos))
-            .filter(objeto => !('podePegar' in objeto) || (objeto.podePegar && !jogador.itemSegurado));
+            .filter(objeto =>
+                !('podePegar' in objeto) ||
+                (objeto.podePegar && objeto.nome !== jogador.itemSegurado)
+            );
 
         const objetoMaisProximo = obterObjetoInterativoProximo(
             jogador,
@@ -551,6 +554,15 @@ export class Jogo {
 
         if (!objetoMaisProximo || typeof objetoMaisProximo.interagir !== 'function') {
             return false;
+        }
+
+        // Se estiver interagindo com um item pegável enquanto segura outro, solta o atual antes de pegar o novo
+        if ('podePegar' in objetoMaisProximo && jogador.itemSegurado) {
+            const posicaoDestino = objetoMaisProximo.posicao
+                ? { ...objetoMaisProximo.posicao }
+                : undefined;
+
+            this.soltarItemJogador(jogadorId, posicaoDestino);
         }
 
         objetoMaisProximo.interagir(jogador);
