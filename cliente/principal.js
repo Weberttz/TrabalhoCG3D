@@ -55,8 +55,9 @@ function obterNomeMissao(task) {
   }
 
   if (typeof task.total === "number" && task.total > 0) {
-    const base = task.titulo || "Recolher e descartar lixos";
-    return `${base} (${task.descartados ?? 0}/${task.total})`;
+    const qtd = task.descartados ?? task.coletados ?? 0;
+    const base = task.titulo || "Missão";
+    return `${base} (${qtd}/${task.total})`;
   }
 
   return (
@@ -225,6 +226,15 @@ async function iniciarJogo() {
 
       // Missões globais ativas da equipe
 
+
+      const coletaveisServidor = (estado?.coletaveis ?? [])
+        .filter(coletavel => coletavel.visivel && !coletavel.coletado)
+        .map(coletavel => ({
+          ...coletavel,
+          coletavel: true,
+          interativo: true,
+      }));
+
       const minhasMissoes = (estado?.tasks ?? [])
         .filter((task) => task.ativa !== false)
         .map((task) => ({
@@ -317,7 +327,8 @@ async function iniciarJogo() {
           [
             ...objetosInterativos,
             ...itensServidor,
-            ...portasInterativas
+            ...portasInterativas,
+            ...coletaveisServidor
           ],
           direcaoOlhar,
           2,
@@ -407,6 +418,7 @@ async function iniciarJogo() {
         estado?.itens ?? [],
         estado?.portas ?? [],
         estado?.iluminacao,
+        estado?.coletaveis ?? []
       );
 
     } catch (erro) {

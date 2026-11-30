@@ -1,4 +1,4 @@
-import { movel, pilhaCaixas } from './mobiliarioNC2A.js';
+import { movel, pilhaCaixas, coletavelMissao, itemMissao } from './mobiliarioNC2A.js';
 
 // Coordenadas da planta superior, medidas na origem do OBJ do NC2A.
 const Q = Math.PI / 2;
@@ -137,7 +137,8 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
     ],
     Embrapii: [
         ...reuniaoVertical('mesa_oeste', 11.37, 8.75, 'bancada-dupla.obj', false),
-        ...reuniaoVertical('mesa_leste', 15.83, 8.75, 'bancada-dupla.obj', false)
+        ...reuniaoVertical('mesa_leste', 15.83, 8.75, 'bancada-dupla.obj', false),
+        coletavelMissao('pilha02', 11.37, 0.84, 10.10)
     ],
     Sala104: salaComMesaDeApoio(18.86),
     Sala105: salaComDoisPostos(22.69, 25.24, 1),

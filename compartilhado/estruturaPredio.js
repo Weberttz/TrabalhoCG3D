@@ -94,6 +94,20 @@ export class Sala {
 
         return this.objetos[nomeObjeto];
     }
+
+    criarColetavel(nomeObjeto, mesh, temColisao = false, visivel = true, funcaoDeInteracao = null) {
+        if (!this.objetos[nomeObjeto]) {
+            this.objetos[nomeObjeto] = new Coletavel(
+                nomeObjeto,
+                mesh,
+                temColisao,
+                visivel,
+                funcaoDeInteracao
+            );
+        }
+
+        return this.objetos[nomeObjeto];
+    }
 }
 
 export class Objeto {
@@ -182,6 +196,44 @@ export class Item extends ObjetoInterativo {
 
         if (typeof this.aoSoltar === 'function') {
             this.aoSoltar(this, jogador);
+        }
+
+        return true;
+    }
+}
+
+export class Coletavel extends ObjetoInterativo {
+    constructor(nome, mesh, temColisao = false, visivel = true, funcaoDeInteracao = null) {
+        super(nome, mesh, temColisao, funcaoDeInteracao);
+        this.coletavel = true;
+        this.coletado = false;
+        this.visivel = visivel;
+        this.interativo = visivel;
+        this.aoColetar = null;
+
+        if (!this.acao) {
+            this.acao = (coletavel, jogador) => coletavel.coletar(jogador);
+        }
+    }
+
+    revelar() {
+        if (this.coletado) return;
+        this.visivel = true;
+        this.interativo = true;
+    }
+
+    coletar(jogador) {
+        if (this.coletado || !this.visivel) {
+            return false;
+        }
+
+        this.coletado = true;
+        this.visivel = false;
+        this.interativo = false;
+        this.temColisao = false;
+
+        if (typeof this.aoColetar === 'function') {
+            this.aoColetar(this, jogador);
         }
 
         return true;

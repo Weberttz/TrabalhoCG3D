@@ -468,7 +468,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
   );
 
   const objetos = obterObjetosMapa()
-    .filter((objeto) => !objeto.item && malhasOBJ[objeto.modelo])
+    .filter((objeto) => !objeto.item && !objeto.coletavel && malhasOBJ[objeto.modelo])
     .map((objeto) => {
       const matrizModelo = multiplicar(
         translacao(objeto.x, objeto.y, objeto.z),
@@ -679,6 +679,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
       itens = [],
       portas = [],
       estadoEnergia = {},
+      coletaveis = []
     ) {
       const energiaLigada = estadoEnergia.energiaLigada ?? true;
       gl.useProgram(programa);
@@ -978,7 +979,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         }
       }
 
-      for (const item of itens) {
+      for (const item of [...itens, ...coletaveis]) {
         if (!item.visivel) continue;
 
         if (item.ehBloco) {
@@ -997,8 +998,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
             null,
           );
         } else if (item.modelo && malhasOBJ[item.modelo]) {
-          const matrizModelo = translacao(item.x, item.y, item.z);
-          const matrizFinal = multiplicar(camera, matrizModelo);
+          const matrizModelo = multiplicar(translacao(item.x, item.y, item.z), rotacaoY(item.rotacaoY ?? 0, item.escala ?? 1));
           const textura = texturasOBJ[item.modelo] ?? null;
 
           for (const parte of malhasOBJ[item.modelo]) {

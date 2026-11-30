@@ -147,8 +147,45 @@ export function gerarMobiliarioSala(sala, nomeAndar) {
             item: componente.item ?? false,
             podePegar: componente.podePegar ?? false,
 
+            coletavel: componente.coletavel ?? false,
+            visivel: componente.visivel ?? true,
+
             ehBloco: componente.ehBloco ?? false,
             tamanho: componente.tamanho ?? 0.8
         };
     });
+}
+
+export function coletavelMissao(
+    nome,
+    dx,
+    dy,
+    dz,
+    {
+        modelo = null,
+        cor = [1, 1, 1],
+        tamanho = 0.12,
+        rotacaoY = 0,
+        escala = 1,
+        visivel = false
+    } = {}
+) {
+    return {
+        nome,
+        dx,
+        dy,
+        dz,
+        modelo,
+        cor,
+        ehBloco: !modelo,
+        tamanho,
+        rotacaoY,
+        escala,
+        coletavel: true,
+        visivel
+    };
+}
+
+export function itemMissao(nome, dx, dy, dz, cor) {
+    return { nome, dx, dy, dz, cor, ehBloco: true, tamanho: 0.1, item: true, podePegar: true, interativo: true };
 }

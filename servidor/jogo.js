@@ -8,6 +8,7 @@ import {MAPA,obterAlvosPorta,obterObjetoInterativoProximo,obterObjetosMapa,obter
 import { catalogarNC2A } from '../compartilhado/classificadorNC2A.js';
 import { TaskProximidade } from './tasks/TaskProximidade.js';
 import { TaskJogarLixo } from './tasks/TaskJogarLixo.js';
+import { TaskColetavel } from './tasks/TaskColetavel.js';
 
 const MUSICAS_RADIO = [
     '/audios/Reflections.mp3',
@@ -163,7 +164,14 @@ export class Jogo {
 
             let objeto;
 
-            if (descricao.item) {
+            if (descricao.coletavel) {
+                objeto = sala.criarColetavel(
+                    descricao.nome,
+                    descricao.modelo ?? null,
+                    descricao.solido ?? false,
+                    descricao.visivel ?? true
+                );
+            } else if (descricao.item) {
                 objeto = sala.criarItem(
                     descricao.nome,
                     descricao.modelo ?? null,
@@ -198,6 +206,10 @@ export class Jogo {
 
             objeto.rotacaoY = descricao.rotacaoY ?? 0;
             objeto.escala = descricao.escala ?? 1;
+
+            if (descricao.visivel === false) {
+                objeto.visivel = false;
+            }
 
             // Objetos sem colisão não precisam carregar
             // geometria de colisão.
@@ -309,6 +321,51 @@ export class Jogo {
         });
         this.tasks.set(taskLixo.id, taskLixo);
 
+        const NOMES_PILHAS = ['pilha01', 'pilha02'];
+
+        const taskPilhas = new TaskColetavel({
+            id: 'task_pilhas_global',
+            titulo: 'Encontrar pilhas pelo prédio',
+            coletaveis: NOMES_PILHAS,
+            ativa: false
+        });
+        this.tasks.set(taskPilhas.id, taskPilhas);
+
+        taskLixo.aoConcluir = () => {
+            console.log(`[Task ${taskLixo.id}] CONCLUÍDA pela equipe! Apagando luzes...`);
+            this.definirEnergia(false);
+
+            for (const jogador of this.jogadores.values()) {
+                jogador.possuiLanterna = true;
+            }
+
+            taskPilhas.ativar();
+
+            for (const andar of Object.values(this.predio.andares)) {
+                for (const sala of Object.values(andar.salas)) {
+                    for (const nomePilha of NOMES_PILHAS) {
+                        const pilha = sala.objetos[nomePilha];
+                        if (pilha?.coletavel) {
+                            pilha.revelar();
+                        }
+                    }
+                }
+            }
+        };
+
+        for (const andar of Object.values(this.predio.andares)) {
+            for (const sala of Object.values(andar.salas)) {
+                for (const nomePilha of NOMES_PILHAS) {
+                    const pilha = sala.objetos[nomePilha];
+                    if (!pilha?.coletavel) continue;
+
+                    pilha.aoColetar = (objetoPilha) => {
+                        taskPilhas.coletar(objetoPilha.nome);
+                    };
+                }
+            }
+        }
+
         // Quando todos os computadores forem consertados, libera a task do lixo e habilita pegar os lixos
         taskConserto.aoConcluir = () => {
             console.log(`[Task ${taskConserto.id}] CONCLUÍDA pela equipe!`);
@@ -414,7 +471,7 @@ export class Jogo {
 
             anguloHorizontal: 0,
 
-            possuiLanterna: false,
+            possuiLanterna: !this.iluminacao.energiaLigada,
         };
 
         this.localizarJogador(jogador);
@@ -1100,6 +1157,32 @@ export class Jogo {
                                     visivel: item.visivel,
                                     podePegar: item.podePegar,
                                     seguradoPor: item.seguradoPor
+                                }))
+                    )
+            ),
+
+            coletaveis: Object.values(this.predio.andares).flatMap(
+                andar =>
+                    Object.values(andar.salas).flatMap(
+                        sala =>
+                            Object.values(sala.objetos)
+                                .filter(obj => obj.coletavel === true)
+                                .map(coletavel => ({
+                                    nome: coletavel.nome,
+                                    andar: andar.nome,
+                                    sala: sala.nome,
+
+                                    ehBloco: coletavel.ehBloco,
+                                    modelo: coletavel.mesh,
+                                    cor: coletavel.cor,
+                                    tamanho: coletavel.tamanho,
+
+                                    x: coletavel.posicao.x,
+                                    y: coletavel.posicao.y,
+                                    z: coletavel.posicao.z,
+
+                                    visivel: coletavel.visivel,
+                                    coletado: coletavel.coletado
                                 }))
                     )
             ),

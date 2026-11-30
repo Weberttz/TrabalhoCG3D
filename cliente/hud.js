@@ -247,16 +247,16 @@ export function criarHUD() {
             return;
         }
 
-        const nome = String(
-            objeto.nome ?? objeto.name ?? objeto.id ?? 'Objeto'
-        );
-
-        const ehRadio = nome === 'radio01';
-        const ehPorta = objeto.porta === true || nome.includes('__Int__Porta');
+        const nome = String(objeto.nome ?? '').toLowerCase();
         const ehItem = objeto.item === true;
+        const ehColetavel = objeto.coletavel === true;
+        const ehPorta = objeto.porta === true;
+        const ehRadio = nome === 'radio01';
 
         if (ehItem) {
             acaoInteracao.textContent = 'Pegar';
+        } else if (ehColetavel) {
+            acaoInteracao.textContent = 'Coletar';
         } else if (ehPorta) {
             acaoInteracao.textContent = objeto.aberta ? 'Fechar' : 'Abrir';
         } else if (ehRadio) {

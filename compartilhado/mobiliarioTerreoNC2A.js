@@ -1,4 +1,4 @@
-import { movel, pilhaCaixas } from './mobiliarioNC2A.js';
+import { movel, pilhaCaixas, itemMissao, coletavelMissao } from './mobiliarioNC2A.js';
 
 // Coordenadas X/Z da planta anotada do térreo, com origem em (0, 0, 0).
 const QUARTO_DE_VOLTA = Math.PI / 2;
@@ -88,10 +88,6 @@ function salaAula(esquerda, xProfessor, zProfessor, colunas, fileiras, mesa = {}
     ];
 }
 
-function itemMissao(nome, dx, dy, dz, cor) {
-    return { nome, dx, dy, dz, cor, ehBloco: true, tamanho: 0.1, item: true, podePegar: true, interativo: true };
-}
-
 const FILEIRAS_SALA = [7.47, 8.93, 10.42];
 
 function reuniaoCAIS() {
@@ -132,7 +128,8 @@ export const MOBILIARIO_TERREO_NC2A = {
         movel('sofa', 'sofa-recepcao.obj', 6.2, 8.76, -QUARTO_DE_VOLTA),
         movel('lixeira', 'lixeira.obj', 6.45, 4.85, 0,
             { nome: 'lixeira_recepcao', interativo: true }),
-        movel('extintor', 'extintor.obj', 6.73, 5.88, -QUARTO_DE_VOLTA, { dy: 0.66 })
+        movel('extintor', 'extintor.obj', 6.73, 5.88, -QUARTO_DE_VOLTA, { dy: 0.66 }),
+        coletavelMissao('pilha01', 6.60, 0.06, 10.87)
     ],
     CAIS: reuniaoCAIS(),
     Sala002: [
