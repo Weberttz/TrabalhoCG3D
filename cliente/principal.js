@@ -114,11 +114,13 @@ async function iniciarJogo() {
     .filter(objeto => objeto.interativo && !objeto.item);
   const radio = criarRadio(objetosInterativos.find(objeto => objeto.nome === 'radio01'));
   let objetoInterativoAtual = null;
+  let itemEmMaos = null;
   configurarAtualizacaoEstado(sessao => {
     const { estado, meuId } = sessao;
     menu.atualizarSessao(sessao);
     efeitosSonoros.atualizar(estado, meuId);
     const ouvinte = estado.jogadores.find(jogador => jogador.id === meuId);
+    itemEmMaos = ouvinte ? estado.itens?.find(item => item.seguradoPor === meuId) ?? null : null;
     radio.sincronizar(estado.radio, ouvinte);
     if (ouvinte && !hud) {
       hud = criarHUD();
@@ -137,6 +139,7 @@ async function iniciarJogo() {
       for (const id of animadores.keys()) renderizador.removerMatrizesOssos(id);
       animadores.clear();
     }
+    hud?.atualizarInventario(itemEmMaos);
   });
 
   iniciarMouse(canvas);
@@ -328,11 +331,7 @@ async function iniciarJogo() {
       );
 
       const itens = estado?.itens ?? [];
-      const jaSegurandoAlgo = itens.some(
-        item => String(item.seguradoPor) === String(meuId)
-      );
-
-      const itensServidor = jaSegurandoAlgo ? [] : itens.map(item => ({
+      const itensServidor = itemEmMaos ? [] : itens.map(item => ({
         ...item,
         item: true,
         interativo: item.visivel && item.podePegar,

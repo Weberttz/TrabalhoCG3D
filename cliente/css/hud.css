@@ -27,27 +27,20 @@
     display: none !important;
 }
 
-/* Marca e relógio, canto superior esquerdo */
+/* Identidade do jogo, canto superior esquerdo */
 .nc2a-canto-esquerdo {
     position: absolute;
     top: 30px;
     left: 26px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 13px;
 }
 
-.nc2a-identidade, .nc2a-relogio {
+.nc2a-identidade {
     background: var(--nc2a-papel);
     border: 2px solid var(--nc2a-contorno);
     box-shadow: inset 1px 1px rgba(255, 255, 255, .85),
                 inset -2px -2px rgba(75, 79, 83, .17),
                 1px 2px 0 rgba(21, 31, 42, .7),
                 2px 5px 8px rgba(13, 19, 27, .18);
-}
-
-.nc2a-identidade {
     width: 340px;
     min-height: 81px;
     display: flex;
@@ -94,47 +87,6 @@
     white-space: nowrap;
     color: #304965;
     font-weight: 800;
-}
-
-.nc2a-relogio {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    min-height: 51px;
-    padding: 8px 14px;
-}
-
-.nc2a-calendario {
-    width: 27px;
-    height: 27px;
-    flex: 0 0 27px;
-    fill: none;
-    stroke: #2d4868;
-    stroke-width: 2;
-    stroke-linecap: square;
-    stroke-linejoin: miter;
-}
-
-.nc2a-hora {
-    min-width: 71px;
-    font-size: 25px;
-    font-weight: 800;
-    letter-spacing: .2px;
-    font-variant-numeric: tabular-nums;
-    color: #344e6e;
-}
-
-.nc2a-hora-divisor {
-    height: 26px;
-    width: 1px;
-    background: #667384;
-}
-
-.nc2a-periodo {
-    font-size: 16px;
-    font-style: italic;
-    color: #24272d;
-    padding-right: 2px;
 }
 
 /* Lista de missões: linhas finas e checkbox de papel */
@@ -271,18 +223,18 @@
     overflow: hidden;
 }
 
-/* Inventário: quatro slots retos, translúcidos, sem base colorida. */
+/* Inventário do item em mãos. */
 .nc2a-hotbar {
     position: absolute;
     left: 50%;
     bottom: 34px;
     transform: translateX(-50%);
-    display: flex;
-    gap: 13px;
 }
 
 .nc2a-slot {
     position: relative;
+    display: grid;
+    place-items: center;
     width: 72px;
     height: 72px;
     border: 2px solid rgba(221,235,246,.7);
@@ -292,26 +244,26 @@
     text-shadow: 0 1px 2px rgba(0,0,0,.45);
 }
 
-.nc2a-slot-selecionado {
+.nc2a-slot-ocupado {
     border-color: rgba(255,255,255,.94);
     background: rgba(105,126,150,.3);
 }
 
-.nc2a-slot-numero {
-    position: absolute;
-    top: 6px;
-    left: 8px;
-    font-size: 16px;
-    line-height: 1;
+.nc2a-slot-icone {
+    width: calc(100% - 8px);
+    height: calc(100% - 8px);
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.65));
 }
 
 .nc2a-slot-item {
     position: absolute;
-    inset: 18px 5px 4px;
+    inset: 4px;
     display: grid;
     place-items: center;
     text-align: center;
     overflow: hidden;
+    overflow-wrap: anywhere;
     font-size: 11px;
     line-height: 1.15;
     text-shadow: 0 1px 2px #000;
@@ -338,10 +290,6 @@
     .nc2a-logo { width: 38px; height: 43px; flex-basis: 38px; font-size: 22px; }
     .nc2a-subtitulo { font-size: 11px; }
     .nc2a-nome { font-size: 18px; }
-    .nc2a-relogio { padding: 6px 10px; gap: 9px; min-height: 42px; }
-    .nc2a-calendario { width: 22px; height: 22px; flex-basis: 22px; }
-    .nc2a-hora { font-size: 20px; min-width: 59px; }
-    .nc2a-periodo { font-size: 13px; }
     .nc2a-missoes { top: 16px; right: 14px; width: 236px; }
     .nc2a-missoes-titulo { height: 34px; font-size: 17px; }
     .nc2a-missao { padding: 5px 8px; min-height: 34px; }
@@ -349,8 +297,8 @@
     .nc2a-missao-check { width: 19px; height: 19px; flex-basis: 19px; }
     .nc2a-missao-concluida .nc2a-missao-check::after { left: 4px; top: -5px; width: 11px; height: 16px; }
     .nc2a-slot { width: 54px; height: 54px; }
-    .nc2a-hotbar { bottom: 22px; gap: 8px; }
-    .nc2a-interacao { bottom: 88px; }
+    .nc2a-hotbar { bottom: 64px; }
+    .nc2a-interacao { bottom: 130px; }
     .nc2a-toast { bottom: 170px; }
 }
 
@@ -479,6 +427,11 @@
     margin-bottom: 0;
 }
 
+.nc2a-controles-largar {
+    left: auto;
+    right: 24px;
+}
+
 .nc2a-controles-descricao,
 .nc2a-controles-acao span {
     color: white;
@@ -519,15 +472,25 @@
     .nc2a-controles {
         bottom: 12px;
         left: 12px;
-        padding: 8px 10px;
+        gap: 14px;
         transform: scale(0.85);
         transform-origin: bottom left;
+    }
+    .nc2a-controles-largar {
+        left: auto;
+        right: 12px;
+        transform-origin: bottom right;
     }
 }
 
 @media (max-width: 550px) {
-    .nc2a-missoes { top: 143px; }
+    .nc2a-missoes { top: 90px; }
     .nc2a-missoes-lista { max-height: 27vh; }
+}
+
+@media (max-width: 360px) {
+    .nc2a-controles { gap: 8px; }
+    .nc2a-controles-movimento, .nc2a-controles-acao { gap: 6px; }
 }
 
 /* Comando adicional do rádio */
