@@ -331,6 +331,15 @@ export class Jogo {
         });
         this.tasks.set(taskPilhas.id, taskPilhas);
 
+        taskPilhas.aoConcluir = () => {
+            console.log(`[Task ${taskPilhas.id}] CONCLUÍDA pela equipe! Religando luzes...`);
+            this.definirEnergia(true);
+
+            for (const jogador of this.jogadores.values()) {
+                jogador.possuiLanterna = false;
+            }
+        };
+        
         taskLixo.aoConcluir = () => {
             console.log(`[Task ${taskLixo.id}] CONCLUÍDA pela equipe! Apagando luzes...`);
             this.definirEnergia(false);
