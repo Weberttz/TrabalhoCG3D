@@ -72,7 +72,10 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
         ...objeto,
         limites: limitesGlobais(modelos.get(objeto.modelo).colisores, objeto)
     }));
-    const acessorios = new Set(['kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj']);
+    const acessorios = new Set([
+        'kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj',
+        'zombot-miniatura.obj', 'soldado-miniatura.obj', 'zumbi-miniatura.obj'
+    ]);
     const modelosDeTampo = new Set(['notebook.obj', 'chave.obj', 'chave-boca-dupla.obj', ...acessorios]);
 
     assert.equal(new Set(objetos.map(objeto => objeto.nome)).size, objetos.length);
@@ -145,7 +148,7 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
 
 test('o térreo respeita as salas vazias e os assentos e equipamentos da planta', () => {
     const objetos = obterObjetosMapa().filter(objeto => objeto.andar === 'Andar00' && !objeto.luz && !objeto.coletavel);
-    const vazias = ['Sala015', 'BanheiroFeminino', 'BanheiroMasculino'];
+    const vazias = ['BanheiroFeminino', 'BanheiroMasculino'];
     for (const sala of vazias) {
         assert.ok(objetos.every(objeto => objeto.sala !== sala), sala);
     }
@@ -153,6 +156,8 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
     const contar = (sala, modelo) =>
         objetos.filter(objeto => objeto.sala === sala && objeto.modelo === modelo).length;
 
+    assert.equal(contar('Sala015', 'mesa-apoio-lab.obj'), 1);
+    assert.equal(contar('Sala015', 'zombot-miniatura.obj'), 1);
     assert.equal(contar('Sala002.010', 'cadeira-aula-jogo.obj'), 41);
     for (const sala of ['Sala002', 'Sala002.001', 'Sala002.002']) {
         assert.equal(contar(sala, 'cadeira-aula-jogo.obj'), 7);
@@ -242,6 +247,38 @@ async function lerModeloComMateriais(nome) {
     const materiais = leitorMTL.parseMTL(await readFile(biblioteca, 'utf8'));
     return { ...modelo, biblioteca, materiais };
 }
+
+test('as miniaturas ficam no mapa e o ET fica atrás da árvore fora da área jogável', async () => {
+    const nomes = ['zombot-miniatura.obj', 'soldado-miniatura.obj', 'zumbi-miniatura.obj', 'et-verde.obj'];
+    const objetos = obterObjetosMapa();
+    const referencias = nomes.map(nome => objetos.find(objeto => objeto.modelo === nome));
+    const [zombot, soldado, zumbi, et] = referencias;
+    assert.equal(zombot.sala, 'Sala015');
+    assert.equal(soldado.sala, 'Larces');
+    assert.equal(zumbi.sala, soldado.sala);
+    for (const [figura, outra] of [[soldado, zumbi], [zumbi, soldado]]) {
+        const rumo = Math.atan2(outra.x - figura.x, outra.z - figura.z);
+        assert.equal(figura.rotacaoY, rumo);
+    }
+    assert.equal(et.sala, SALA_EXTERIOR_NC2A);
+    const arvore = objetos.find(objeto => objeto.modelo === 'arvore-campus.obj' && objeto.x === 51 && objeto.z === -33);
+    assert.ok(arvore && !arvore.solido && et.z < arvore.z && Math.abs(et.x - arvore.x) < 1);
+    assert.equal(jogo.podeOcupar({ id: -1, y: 0 }, et.x, et.z), false);
+
+    for (const [i, modelo] of (await Promise.all(nomes.map(lerModeloComMateriais))).entries()) {
+        const objeto = referencias[i];
+        assert.equal(objeto.solido, false);
+        assert.ok(!objeto.interativo && !objeto.item);
+        const alturas = modelo.posicoes.filter((_, indice) => indice % 3 === 1);
+        assert.equal(Math.min(...alturas), 0);
+        const altura = Math.max(...alturas) * (objeto.escala ?? 1);
+        assert.ok(objeto === et ? altura >= 1.7 && altura <= 2.0 : altura >= 0.12 && altura <= 0.25);
+        for (const malha of modelo.malhas) {
+            assert.ok(modelo.materiais[malha.material], malha.material);
+            assert.equal(malha.posicoes.length, malha.normais.length);
+        }
+    }
+});
 
 test('os itens de missão têm materiais resolvidos, UVs normalizados e escala em metros', async () => {
     const nomes = ['chave.obj', 'chave-boca-dupla.obj', 'saco.obj', 'pilha-aa.obj'];

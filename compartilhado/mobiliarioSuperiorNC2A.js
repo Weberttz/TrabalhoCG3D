@@ -3,6 +3,7 @@ import { movel, pilhaCaixas, pilhaMissao, itemMissao } from './mobiliarioNC2A.js
 // Coordenadas da planta superior, medidas na origem do OBJ do NC2A.
 const Q = Math.PI / 2;
 const TAMPO = 0.78;
+const TAMPO_MESA_LATERAL = 0.5775;
 const CORES = [[0.12, 0.42, 0.96], [0.16, 0.73, 0.28], [1, 0.81, 0.16], [0.95, 0.19, 0.19]];
 
 function gamer(id, x, z, angulo, escala = 1) {
@@ -143,6 +144,11 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
             bancadaDupla(`bancada_${i}`, x, 9.48, [-1.56, -0.52, 0.52, 1.56])),
         movel('tv', 'tv.obj', -23.77, 5.59, Q, { dy: 1.14 }),
         movel('armario', 'armario-alto.obj', -16.56, 4.65, 0),
+        movel('mesa_exposicao', 'mesa-lateral.obj', -15.45, 4.70),
+        movel('soldado', 'soldado-miniatura.obj', -15.57, 4.70, Q,
+            { dy: TAMPO_MESA_LATERAL, solido: false }),
+        movel('zumbi', 'zumbi-miniatura.obj', -15.33, 4.70, -Q,
+            { dy: TAMPO_MESA_LATERAL, solido: false }),
         movel('lixeira', 'lixeira.obj', -10.78, 5.02, 0,
             { nome: 'lixeira_larces', interativo: true }),
         movel('sofa', 'sofa-recepcao.obj', -10.78, 9.08, -Q, { escala: 0.84 }),

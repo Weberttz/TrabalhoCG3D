@@ -191,6 +191,9 @@ export const MOBILIARIO_TERREO_NC2A = {
         pilhaMissao('pilha05', -44.59, 0, -11.58)
     ],
     Sala015: [
+        movel('mesa_exposicao', 'mesa-apoio-lab.obj', -41, 10.73),
+        movel('zombot', 'zombot-miniatura.obj', -41, 10.72, Math.PI - 0.24,
+            { dy: ALTURA_TAMPO, solido: false }),
         pilhaMissao('pilha06', -44.60, 0, 8.08)
     ],
     'Sala002.010': [

@@ -1,0 +1,201 @@
+# Materiais das referências aos projetos de CG
+
+newmtl base_grafite
+Ka 0.1264 0.1462 0.1659
+Kd 0.1600 0.1850 0.2100
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl base_ardosia
+Ka 0.2212 0.2489 0.2765
+Kd 0.2800 0.3150 0.3500
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl base_oliva
+Ka 0.2686 0.3081 0.1975
+Kd 0.3400 0.3900 0.2500
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl borracha_grafite
+Ka 0.1264 0.1343 0.1343
+Kd 0.1600 0.1700 0.1700
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zombot_metal
+Ka 0.2686 0.3397 0.3634
+Kd 0.3400 0.4300 0.4600
+Ks 0.2300 0.2300 0.2300
+Ns 46
+
+newmtl zombot_metal_claro
+Ka 0.4819 0.5451 0.5293
+Kd 0.6100 0.6900 0.6700
+Ks 0.2600 0.2600 0.2600
+Ns 56
+
+newmtl zombot_esmalte_petroleo
+Ka 0.0948 0.3871 0.3397
+Kd 0.1200 0.4900 0.4300
+Ks 0.1200 0.1200 0.1200
+Ns 32
+
+newmtl zombot_codigo_amarelo
+Ka 0.6478 0.5135 0.1896
+Kd 0.8200 0.6500 0.2400
+Ks 0.1100 0.1100 0.1100
+Ns 24
+
+newmtl zombot_esmalte_vermelho
+Ka 0.5767 0.1501 0.1462
+Kd 0.7300 0.1900 0.1850
+Ks 0.1300 0.1300 0.1300
+Ns 33
+
+newmtl zombot_diodo_coral
+Ka 0.7663 0.2765 0.1659
+Kd 0.9700 0.3500 0.2100
+Ks 0.1800 0.1800 0.1800
+Ns 42
+Ke 0.25 0.035 0.012
+
+newmtl soldado_uniforme_oliva
+Ka 0.3002 0.3792 0.1896
+Kd 0.3800 0.4800 0.2400
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl soldado_capacete_oliva
+Ka 0.3713 0.4345 0.2291
+Kd 0.4700 0.5500 0.2900
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl soldado_colete
+Ka 0.2133 0.2686 0.1501
+Kd 0.2700 0.3400 0.1900
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl soldado_lona
+Ka 0.3397 0.2765 0.1738
+Kd 0.4300 0.3500 0.2200
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl soldado_botas
+Ka 0.1738 0.1454 0.1209
+Kd 0.2200 0.1840 0.1530
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl soldado_rosto
+Ka 0.6478 0.4424 0.2765
+Kd 0.8200 0.5600 0.3500
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl soldado_rosto_claro
+Ka 0.7189 0.5214 0.3397
+Kd 0.9100 0.6600 0.4300
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl soldado_acessorio
+Ka 0.1975 0.2323 0.2489
+Kd 0.2500 0.2940 0.3150
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl soldado_olhos
+Ka 0.0869 0.0948 0.0869
+Kd 0.1100 0.1200 0.1100
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_pele_musgo
+Ka 0.3318 0.4582 0.2212
+Kd 0.4200 0.5800 0.2800
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_pele_clara
+Ka 0.4661 0.5214 0.2765
+Kd 0.5900 0.6600 0.3500
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_cabelo
+Ka 0.2370 0.2173 0.1422
+Kd 0.3000 0.2750 0.1800
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_camisa_desbotada
+Ka 0.5688 0.5056 0.4266
+Kd 0.7200 0.6400 0.5400
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_remendo
+Ka 0.4345 0.3476 0.2686
+Kd 0.5500 0.4400 0.3400
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_calca_terra
+Ka 0.3397 0.2923 0.1975
+Kd 0.4300 0.3700 0.2500
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_sapato
+Ka 0.2133 0.1738 0.1422
+Kd 0.2700 0.2200 0.1800
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_sombra_rosto
+Ka 0.1501 0.1580 0.0948
+Kd 0.1900 0.2000 0.1200
+Ks 0.0650 0.0650 0.0650
+Ns 24
+
+newmtl zumbi_olho_amarelo
+Ka 0.7584 0.6478 0.3081
+Kd 0.9600 0.8200 0.3900
+Ks 0.1100 0.1100 0.1100
+Ns 36
+Ke 0.023 0.015 0
+
+newmtl et_pele_verde
+Ka 0.1817 0.5293 0.2133
+Kd 0.2300 0.6700 0.2700
+Ks 0.1300 0.1300 0.1300
+Ns 43
+
+newmtl et_frente_clara
+Ka 0.2449 0.5925 0.2528
+Kd 0.3100 0.7500 0.3200
+Ks 0.1500 0.1500 0.1500
+Ns 44
+
+newmtl et_pregas_verdes
+Ka 0.1145 0.3397 0.1422
+Kd 0.1450 0.4300 0.1800
+Ks 0.0900 0.0900 0.0900
+Ns 35
+
+newmtl et_olhos_obsidiana
+Ka 0.0500 0.0500 0.0500
+Kd 0.0360 0.0610 0.0430
+Ks 0.6200 0.6200 0.6200
+Ns 86
+
+newmtl et_reflexo_olhos
+Ka 0.4187 0.6083 0.4819
+Kd 0.5300 0.7700 0.6100
+Ks 0.2800 0.2800 0.2800
+Ns 60
