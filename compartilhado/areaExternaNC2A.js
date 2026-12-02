@@ -5,6 +5,8 @@ export const LIMITES_JOGAVEIS_NC2A = Object.freeze({
 
 export const SALA_EXTERIOR_NC2A = 'Exterior';
 
+const ARVORE_DO_ET = { x: 51, z: -33 };
+
 const arvoresJogaveis = [
     [-45, -19, 0.97], [-25, -20, 0.88], [20, -18, 1.07], [44, -19, 1.05],
     [52, -4, 0.91], [47, 29, 1.01], [28, 35, 1.04], [-24, 37, 0.89],
@@ -14,7 +16,7 @@ const arvoresJogaveis = [
 const arvoresCenario = [
     [-41, -45, 0.98], [-38, -37, 1.14], [-22, -49, 1.15], [-17, -34, 0.86],
     [3, -36, 0.93], [15, -49, 0.99], [23, -36, 0.88], [35, -52, 1.14],
-    [43, -42, 1.13], [51, -33, 1.14], [-82, -11, 1.00], [-91, -17, 1.02],
+    [43, -42, 1.13], [ARVORE_DO_ET.x, ARVORE_DO_ET.z, 1.14], [-82, -11, 1.00], [-91, -17, 1.02],
     [-96, -5, 0.86], [-83, 3, 0.94], [-96, 12, 0.99], [-79, 18, 1.07],
     [-91, 26, 1.01], [-82, 35, 1.06], [-96, 46, 0.86], [-81, 51, 0.87],
     [-90, 62, 1.16], [-79, 72, 0.92], [-98, 69, 1.18]
@@ -34,6 +36,12 @@ export const OBJETOS_AREA_EXTERNA_NC2A = [
     { nome: 'jardim_nc2a', modelo: 'jardim-nc2a.obj', x: 0, y: 0, z: 0, solido: false },
     { nome : 'sol', modelo: 'sol.obj', x: 85, y: 60, z: 45, escala: 3, solido: false},
     { nome: 'sapo', modelo: 'sapo.obj', x: -30.98, y: 0, z: 17.93, escala: 0.8, rotacaoY: Math.PI / 3, solido: false },
+    { nome: 'pombo', modelo: 'pombo.obj', x: -40.72, y: 0, z: 16.85, escala: 0.5, rotacaoY: -0.52, solido: false },
+    {
+        nome: 'et_verde', modelo: 'et-verde.obj',
+        x: ARVORE_DO_ET.x + 0.62, y: 0, z: ARVORE_DO_ET.z - 1.36,
+        rotacaoY: -0.10, solido: false
+    },
     ...instanciarArvores(arvoresJogaveis, 'gramado', true),
     ...instanciarArvores(arvoresCenario, 'entorno', false)
 ].map(objeto => ({ ...objeto, sala: SALA_EXTERIOR_NC2A, andar: 'Andar00' }));

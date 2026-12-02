@@ -167,7 +167,10 @@ export const MOBILIARIO_TERREO_NC2A = {
         ...pilhaCaixas('caixas_oeste', -25.9, 11.05),
         ...pilhaCaixas('caixas_centro', -24.68, 11.05, 0.13),
         ...pilhaCaixas('caixas_leste', -23.43, 11.05, -0.15),
-        movel('caixa_avulsa', 'caixa.obj', -25.9, 9.93)
+        movel('caixa_avulsa', 'caixa.obj', -25.9, 9.93),
+        movel('poster_navinha', 'poster-navinha.obj', -26.88, 8.85, QUARTO_DE_VOLTA,
+            { dy: 1.22, solido: false }),
+        movel('bola_vermelha', 'bola-vermelha.obj', -25.26, 8.68, 0, { solido: false })
     ],
     GesadEstagio: [
         ...mesaReuniao(-34.9, -10.69),
@@ -189,6 +192,9 @@ export const MOBILIARIO_TERREO_NC2A = {
         pilhaMissao('pilha05', -44.59, 0, -11.58)
     ],
     Sala015: [
+        movel('mesa_exposicao', 'mesa-apoio-lab.obj', -41, 10.73),
+        movel('zombot', 'zombot-miniatura.obj', -41, 10.72, Math.PI - 0.24,
+            { dy: ALTURA_TAMPO, solido: false }),
         pilhaMissao('pilha06', -44.60, 0, 8.08)
     ],
     'Sala002.010': [

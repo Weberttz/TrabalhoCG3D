@@ -4,6 +4,7 @@ import { CORES_ESTOFADO, COR_ESTOFADO_ESCURO, movel, pilhaCaixas, pilhaMissao, i
 const Q = Math.PI / 2;
 const TAMPO = 0.78;
 const TAMPO_MESA_LATERAL = 0.5775;
+const CORES = [[0.12, 0.42, 0.96], [0.16, 0.73, 0.28], [1, 0.81, 0.16], [0.95, 0.19, 0.19]];
 
 function gamer(id, x, z, angulo, escala = 1) {
     return movel(id, 'office-chair-jogo.obj', x, z, angulo, { escala });
@@ -14,8 +15,8 @@ function cadeira(id, x, z, angulo, cor) {
         { corEstofado: CORES_ESTOFADO[cor % CORES_ESTOFADO.length] });
 }
 
-function pc(id, x, z, angulo, escala = 1, dy = TAMPO) {
-    return movel(id, 'computador.obj', x, z, angulo, { dy, escala, solido: false });
+function pc(id, x, z, angulo, escala = 1, dy = TAMPO, modelo = 'computador.obj') {
+    return movel(id, modelo, x, z, angulo, { dy, escala, solido: false });
 }
 
 function posto(id, x, z, angulo = 0) {
@@ -26,12 +27,13 @@ function posto(id, x, z, angulo = 0) {
     ];
 }
 
-function bancadaDupla(id, x, z, lugares, escala = 1) {
+function bancadaDupla(id, x, z, lugares, escala = 1, modeloPcLeste = 'computador.obj') {
     return [
         movel(id, 'bancada-dupla.obj', x, z, Q, { escala }),
         ...lugares.flatMap((dz, i) =>
             [-1, 1].flatMap(lado => [
-                pc(`${id}_pc_${i}_${lado}`, x + 0.26 * lado, z + dz, lado * Q, 1, TAMPO * escala),
+                pc(`${id}_pc_${i}_${lado}`, x + 0.26 * lado, z + dz, lado * Q, 1, TAMPO * escala,
+                    lado > 0 ? modeloPcLeste : undefined),
                 gamer(`${id}_cadeira_${i}_${lado}`, x + 0.98 * lado, z + dz, -lado * Q)
             ]))
     ];
@@ -98,7 +100,7 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
             { nome: 'lixeira_banheiro_masc', interativo: true })
     ],
     Incubauece: [
-        ...bancadaDupla('posto_duplo', -28.74, -7.52, [-0.77, 0.77], 0.81),
+        ...bancadaDupla('posto_duplo', -28.74, -7.52, [-0.77, 0.77], 0.81, 'computador-pong.obj'),
         movel('mesa_redonda', 'mesa-google.obj', -24.49, -8.53, 0, { dy: 0.254, escala: 0.58 }),
         gamer('mesa_redonda_oeste', -25.46, -9.29, 0.90),
         gamer('mesa_redonda_sul', -25.17, -7.12, Math.PI - 0.52),
@@ -144,6 +146,11 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
             bancadaDupla(`bancada_${i}`, x, 9.48, [-1.56, -0.52, 0.52, 1.56])),
         movel('tv', 'tv.obj', -23.77, 5.59, Q, { dy: 1.14 }),
         movel('armario', 'armario-alto.obj', -16.56, 4.65, 0),
+        movel('mesa_exposicao', 'mesa-lateral.obj', -15.45, 4.70),
+        movel('soldado', 'soldado-miniatura.obj', -15.57, 4.70, Q,
+            { dy: TAMPO_MESA_LATERAL, solido: false }),
+        movel('zumbi', 'zumbi-miniatura.obj', -15.33, 4.70, -Q,
+            { dy: TAMPO_MESA_LATERAL, solido: false }),
         movel('lixeira', 'lixeira.obj', -10.78, 5.02, 0,
             { nome: 'lixeira_larces', interativo: true }),
         movel('sofa', 'sofa-recepcao.obj', -10.78, 9.08, -Q, { escala: 0.84 }),
