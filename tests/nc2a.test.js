@@ -72,7 +72,9 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
         ...objeto,
         limites: limitesGlobais(modelos.get(objeto.modelo).colisores, objeto)
     }));
-    const acessorios = new Set(['kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj']);
+    const acessorios = new Set([
+        'kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj', 'impressora-tanque.obj', 'baralho-cores.obj'
+    ]);
     const modelosDeTampo = new Set(['notebook.obj', 'chave.obj', 'chave-boca-dupla.obj', ...acessorios]);
 
     assert.equal(new Set(objetos.map(objeto => objeto.nome)).size, objetos.length);
@@ -164,6 +166,7 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
     assert.equal(contar('Laura', 'office-chair-jogo.obj'), 12);
     assert.equal(contar('Google', 'mesa-google.obj'), 2);
     assert.equal(contar('Google', 'pufe.obj'), 8);
+    assert.equal(contar('Google', 'baralho-cores.obj'), 1);
     assert.equal(contar('Sala002.004', 'office-chair-jogo.obj'), 9);
     assert.equal(contar('CAIS', 'cadeira.obj'), 12);
     assert.equal(contar('CAIS', 'armario-alto.obj'), 4);
@@ -242,6 +245,37 @@ async function lerModeloComMateriais(nome) {
     const materiais = leitorMTL.parseMTL(await readFile(biblioteca, 'utf8'));
     return { ...modelo, biblioteca, materiais };
 }
+
+test('os estofados do Google, da Recepção e dos laboratórios usam as cores de cada sala', async () => {
+    const objetos = obterObjetosMapa();
+    const sofas = objetos.filter(objeto => objeto.modelo === 'sofa-recepcao.obj');
+    const pufes = objetos.filter(objeto => objeto.modelo === 'pufe.obj');
+    const escuro = [22, 26, 17].map(canal => canal / 255);
+    assert.deepEqual(sofas.find(objeto => objeto.sala === 'Recepcao').corEstofado, escuro);
+    assert.ok(sofas.filter(objeto => objeto.sala !== 'Recepcao').every(objeto => !objeto.corEstofado));
+    const pufesGesad = pufes.filter(objeto => objeto.sala === 'GesadPesquisa');
+    assert.equal(pufesGesad.length, 3);
+    for (const pufe of pufesGesad) assert.deepEqual(pufe.corEstofado, escuro);
+
+    const cadeirasGoogle = objetos.filter(objeto => objeto.sala === 'Google' && objeto.modelo === 'cadeira.obj');
+    const paletaGoogle = new Set(cadeirasGoogle.map(objeto => objeto.corEstofado.join(',')));
+    for (const mesa of ['mesa_redonda_norte', 'mesa_redonda_sul']) {
+        const pufesDaMesa = pufes.filter(objeto => objeto.sala === 'Google' && objeto.nome.includes(mesa));
+        assert.equal(pufesDaMesa.length, 4);
+        assert.deepEqual(new Set(pufesDaMesa.map(objeto => objeto.corEstofado.join(','))), paletaGoogle);
+    }
+
+    const [sofa, pufe] = await Promise.all([
+        lerModeloComMateriais('sofa-recepcao.obj'),
+        lerModeloComMateriais('pufe.obj')
+    ]);
+    for (const { material } of sofa.malhas.filter(malha => malha.material !== 'pe')) {
+        assert.match(material, /^tecido_/);
+        assert.ok(sofa.materiais[material].diffuse.every(canal => canal >= 0.77));
+    }
+    assert.ok(pufe.malhas.every(malha => malha.material === 'tecido_pufe'));
+    await readFile(new URL(pufe.materiais.tecido_pufe.diffuseMap, pufe.biblioteca));
+});
 
 test('os itens de missão têm materiais resolvidos, UVs normalizados e escala em metros', async () => {
     const nomes = ['chave.obj', 'chave-boca-dupla.obj', 'saco.obj', 'pilha-aa.obj'];
@@ -556,6 +590,7 @@ test('o mobiliário dos dois andares deixa livres a circulação e o vão da esc
         assert.equal(contar(sala.nome, 'computador.obj'), ['Sala104', 'Sala106'].includes(sala.nome) ? 1 : 2, sala.nome);
     }
     assert.equal(contar('Larces', 'tv.obj'), 1);
+    assert.equal(contar('Larces', 'impressora-tanque.obj'), 2);
     assert.equal(contar('GesadPesquisa', 'rack-baixo.obj'), 1);
     assert.equal(contar('Copa', 'geladeira.obj'), 1);
     assert.equal(contar('Copa', 'filtro.obj'), 1);

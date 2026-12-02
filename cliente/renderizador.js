@@ -11,7 +11,6 @@ const caminhosTexturas = {
   "office-chair.obj": "/texturas/office-chair_body_basecolor.jpg",
   "radio.obj": "/texturas/radio_textura.jpg",
   "lousa.obj": "/texturas/lousa_textura.jpg",
-  "pufe.obj": "/texturas/pufe_textura.webp",
 };
 
 const ESCALA_V_RADIO = 15.9874773;

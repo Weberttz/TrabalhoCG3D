@@ -1,0 +1,85 @@
+# Impressora compacta com tanque de tinta, scanner e bandeja de papel
+
+newmtl carcaca_grafite
+Ka 0.148 0.155 0.161
+Kd 0.170 0.178 0.185
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl painel_fosco
+Ka 0.104 0.110 0.120
+Kd 0.120 0.126 0.138
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl abertura_frontal
+Ka 0.042 0.047 0.057
+Kd 0.048 0.054 0.066
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl friso_e_comandos
+Ka 0.278 0.291 0.300
+Kd 0.320 0.335 0.345
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl vidro_scanner
+Ka 0.244 0.322 0.339
+Kd 0.280 0.370 0.390
+Ks 0.160 0.160 0.160
+Ns 26
+
+newmtl friso_scanner
+Ka 0.322 0.409 0.418
+Kd 0.370 0.470 0.480
+Ks 0.180 0.180 0.180
+Ns 26
+
+newmtl visor_tanques
+Ka 0.139 0.162 0.183
+Kd 0.160 0.186 0.210
+Ks 0.150 0.150 0.150
+Ns 26
+
+newmtl luz_estado
+Ka 0.296 0.696 0.304
+Kd 0.340 0.800 0.350
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl folha_papel
+Ka 0.827 0.827 0.809
+Kd 0.950 0.950 0.930
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl linhas_impressas
+Ka 0.261 0.278 0.313
+Kd 0.300 0.320 0.360
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl tinta_ciano
+Ka 0.165 0.531 0.679
+Kd 0.190 0.610 0.780
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl tinta_magenta
+Ka 0.670 0.226 0.435
+Kd 0.770 0.260 0.500
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl tinta_amarela
+Ka 0.722 0.574 0.226
+Kd 0.830 0.660 0.260
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl tinta_preta
+Ka 0.244 0.287 0.339
+Kd 0.280 0.330 0.390
+Ks 0.060 0.060 0.060
+Ns 26

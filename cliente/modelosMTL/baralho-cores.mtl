@@ -1,0 +1,56 @@
+# Caixa de cartas coloridas com monte e cartas abertas sobre a mesa
+
+newmtl caixa_vermelha
+Ka 0.626 0.104 0.148
+Kd 0.720 0.120 0.170
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl vinco_da_caixa
+Ka 0.461 0.071 0.096
+Kd 0.530 0.082 0.110
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl capa_impressa
+Ka 0.870 0.870 0.870
+Kd 1.000 1.000 1.000
+Ks 0.060 0.060 0.060
+Ns 26
+map_Kd ../texturas/baralho-cores-capa.webp
+
+newmtl cartas_papel
+Ka 0.818 0.804 0.766
+Kd 0.940 0.924 0.880
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl camadas_do_baralho
+Ka 0.644 0.626 0.600
+Kd 0.740 0.720 0.690
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl carta_azul
+Ka 0.148 0.461 0.687
+Kd 0.170 0.530 0.790
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl carta_verde
+Ka 0.209 0.574 0.322
+Kd 0.240 0.660 0.370
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl carta_amarela
+Ka 0.818 0.644 0.209
+Kd 0.940 0.740 0.240
+Ks 0.060 0.060 0.060
+Ns 26
+
+newmtl carta_vermelha
+Ka 0.757 0.226 0.226
+Kd 0.870 0.260 0.260
+Ks 0.060 0.060 0.060
+Ns 26
