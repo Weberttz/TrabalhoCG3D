@@ -11,7 +11,6 @@ const caminhosTexturas = {
   "office-chair.obj": "/texturas/office-chair_body_basecolor.jpg",
   "radio.obj": "/texturas/radio_textura.jpg",
   "lousa.obj": "/texturas/lousa_textura.jpg",
-  "pufe.obj": "/texturas/pufe_textura.webp",
 };
 
 const ESCALA_V_RADIO = 15.9874773;
@@ -471,7 +470,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
   );
 
   const objetos = obterObjetosMapa()
-    .filter((objeto) => !objeto.item && malhasOBJ[objeto.modelo])
+    .filter((objeto) => !objeto.item && !objeto.coletavel && malhasOBJ[objeto.modelo])
     .map((objeto) => {
       const matrizModelo = multiplicar(
         translacao(objeto.x, objeto.y, objeto.z),

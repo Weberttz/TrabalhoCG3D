@@ -1,3 +1,12 @@
+export const CORES_ESTOFADO = [
+    [0.12, 0.42, 0.96],
+    [0.16, 0.73, 0.28],
+    [1, 0.81, 0.16],
+    [0.95, 0.19, 0.19]
+];
+
+export const COR_ESTOFADO_ESCURO = [21 / 255, 24 / 255, 60 / 255];
+
 const mesa = (id, dx, dz) => ({
     id, modelo: 'mesa.obj', dx, dz, solido: true
 });
@@ -18,16 +27,16 @@ export function pilhaCaixas(id, x, z, girar = 0) {
     ];
 }
 
-function estacaoLaboratorio(id, dx) {
+export function estacaoLaboratorio(id, dx, dz = 0) {
     return [
-        mesa(`mesa_${id}`, dx, -2.8),
-        cadeira(`cadeira_${id}`, dx, -1.8),
+        mesa(`mesa_${id}`, dx, dz - 2.8),
+        cadeira(`cadeira_${id}`, dx, dz - 1.8),
         {
             id: `computador_${id}`,
             modelo: 'computador.obj',
             dx,
             dy: 0.79,
-            dz: -2.82
+            dz: dz - 2.82
         }
     ];
 }
@@ -147,8 +156,23 @@ export function gerarMobiliarioSala(sala, nomeAndar) {
             item: componente.item ?? false,
             podePegar: componente.podePegar ?? false,
 
+            coletavel: componente.coletavel ?? false,
+            visivel: componente.visivel ?? true,
+
             ehBloco: componente.ehBloco ?? false,
             tamanho: componente.tamanho ?? 0.8
         };
+    });
+}
+
+export function pilhaMissao(nome, dx, dy, dz) {
+    return movel(nome, 'pilha-aa.obj', dx, dz, 0, {
+        nome, dy, coletavel: true, visivel: false, solido: false
+    });
+}
+
+export function itemMissao(nome, modelo, dx, dy, dz, { rotacaoY = 0, podePegar = true } = {}) {
+    return movel(nome, modelo, dx, dz, rotacaoY, {
+        nome, dy, item: true, podePegar, interativo: true, solido: false
     });
 }

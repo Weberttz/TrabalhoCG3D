@@ -72,7 +72,10 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
         ...objeto,
         limites: limitesGlobais(modelos.get(objeto.modelo).colisores, objeto)
     }));
-    const acessorios = new Set(['kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj']);
+    const acessorios = new Set([
+        'kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj',
+        'zombot-miniatura.obj', 'soldado-miniatura.obj', 'zumbi-miniatura.obj'
+    ]);
     const modelosDeTampo = new Set(['notebook.obj', 'chave.obj', 'chave-boca-dupla.obj', ...acessorios]);
 
     assert.equal(new Set(objetos.map(objeto => objeto.nome)).size, objetos.length);
@@ -144,8 +147,8 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
 });
 
 test('o térreo respeita as salas vazias e os assentos e equipamentos da planta', () => {
-    const objetos = obterObjetosMapa().filter(objeto => objeto.andar === 'Andar00' && !objeto.luz);
-    const vazias = ['Sala015', 'BanheiroFeminino', 'BanheiroMasculino'];
+    const objetos = obterObjetosMapa().filter(objeto => objeto.andar === 'Andar00' && !objeto.luz && !objeto.coletavel);
+    const vazias = ['BanheiroFeminino', 'BanheiroMasculino'];
     for (const sala of vazias) {
         assert.ok(objetos.every(objeto => objeto.sala !== sala), sala);
     }
@@ -153,6 +156,8 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
     const contar = (sala, modelo) =>
         objetos.filter(objeto => objeto.sala === sala && objeto.modelo === modelo).length;
 
+    assert.equal(contar('Sala015', 'mesa-apoio-lab.obj'), 1);
+    assert.equal(contar('Sala015', 'zombot-miniatura.obj'), 1);
     assert.equal(contar('Sala002.010', 'cadeira-aula-jogo.obj'), 41);
     for (const sala of ['Sala002', 'Sala002.001', 'Sala002.002']) {
         assert.equal(contar(sala, 'cadeira-aula-jogo.obj'), 7);
@@ -164,6 +169,7 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
     assert.equal(contar('Laura', 'office-chair-jogo.obj'), 12);
     assert.equal(contar('Google', 'mesa-google.obj'), 2);
     assert.equal(contar('Google', 'pufe.obj'), 8);
+    assert.equal(contar('Google', 'baralho-cores.obj'), 1);
     assert.equal(contar('Sala002.004', 'office-chair-jogo.obj'), 9);
     assert.equal(contar('CAIS', 'cadeira.obj'), 12);
     assert.equal(contar('CAIS', 'armario-alto.obj'), 4);
@@ -238,10 +244,75 @@ test('é possível atravessar os quatro corredores entre fileiras do auditório'
 async function lerModeloComMateriais(nome) {
     const caminho = new URL(`../cliente/modelosOBJ/${nome}`, import.meta.url);
     const modelo = leitorOBJ.parseOBJ(await readFile(caminho, 'utf8'));
-    const biblioteca = new URL(modelo.materialLibs[0], caminho);
-    const materiais = leitorMTL.parseMTL(await readFile(biblioteca, 'utf8'));
-    return { ...modelo, biblioteca, materiais };
+    const bibliotecas = modelo.materialLibs.map(arquivo => new URL(arquivo, caminho));
+    const materiais = await Promise.all(bibliotecas.map(async arquivo =>
+        leitorMTL.parseMTL(await readFile(arquivo, 'utf8'))));
+    return { ...modelo, biblioteca: bibliotecas[0], materiais: Object.assign({}, ...materiais) };
 }
+
+test('as miniaturas ficam no mapa e o ET fica atrás da árvore fora da área jogável', async () => {
+    const nomes = ['zombot-miniatura.obj', 'soldado-miniatura.obj', 'zumbi-miniatura.obj', 'et-verde.obj'];
+    const objetos = obterObjetosMapa();
+    const referencias = nomes.map(nome => objetos.find(objeto => objeto.modelo === nome));
+    const [zombot, soldado, zumbi, et] = referencias;
+    assert.equal(zombot.sala, 'Sala015');
+    assert.equal(soldado.sala, 'Larces');
+    assert.equal(zumbi.sala, soldado.sala);
+    for (const [figura, outra] of [[soldado, zumbi], [zumbi, soldado]]) {
+        const rumo = Math.atan2(outra.x - figura.x, outra.z - figura.z);
+        assert.equal(figura.rotacaoY, rumo);
+    }
+    assert.equal(et.sala, SALA_EXTERIOR_NC2A);
+    const arvore = objetos.find(objeto => objeto.modelo === 'arvore-campus.obj' && objeto.x === 51 && objeto.z === -33);
+    assert.ok(arvore && !arvore.solido && et.z < arvore.z && Math.abs(et.x - arvore.x) < 1);
+    assert.equal(jogo.podeOcupar({ id: -1, y: 0 }, et.x, et.z), false);
+
+    for (const [i, modelo] of (await Promise.all(nomes.map(lerModeloComMateriais))).entries()) {
+        const objeto = referencias[i];
+        assert.equal(objeto.solido, false);
+        assert.ok(!objeto.interativo && !objeto.item);
+        const alturas = modelo.posicoes.filter((_, indice) => indice % 3 === 1);
+        assert.equal(Math.min(...alturas), 0);
+        const altura = Math.max(...alturas) * (objeto.escala ?? 1);
+        assert.ok(objeto === et ? altura >= 1.7 && altura <= 2.0 : altura >= 0.12 && altura <= 0.25);
+        for (const malha of modelo.malhas) {
+            assert.ok(modelo.materiais[malha.material], malha.material);
+            assert.equal(malha.posicoes.length, malha.normais.length);
+        }
+    }
+});
+
+test('as referências de arcade ficam na LDI e as telas de Pong em dois PCs da Incubauece', async () => {
+    const objetos = obterObjetosMapa();
+    const poster = objetos.find(objeto => objeto.modelo === 'poster-navinha.obj');
+    const bola = objetos.find(objeto => objeto.modelo === 'bola-vermelha.obj');
+    const pombo = objetos.find(objeto => objeto.modelo === 'pombo-campus.obj');
+    const computadores = objetos.filter(objeto => objeto.modelo === 'computador-pong.obj');
+    assert.equal(poster.sala, 'Ldi');
+    assert.equal(bola.sala, poster.sala);
+    assert.equal(bola.y, 0);
+    assert.equal(pombo.sala, SALA_EXTERIOR_NC2A);
+    assert.equal(pombo.y, 0);
+    assert.ok(jogo.podeOcupar({ id: -1, y: 0 }, pombo.x, pombo.z));
+    assert.equal(computadores.length, 2);
+    assert.ok(computadores.every(objeto => objeto.sala === 'Incubauece' && objeto.andar === 'Andar01'));
+    for (const objeto of [poster, bola, pombo, ...computadores]) {
+        assert.ok(!objeto.solido && !objeto.interativo && !objeto.item);
+    }
+
+    for (const [arquivo, material] of [
+        ['poster-navinha.obj', 'arte_navinha'],
+        ['computador-pong.obj', 'tela_pong']
+    ]) {
+        const modelo = await lerModeloComMateriais(arquivo);
+        assert.ok(modelo.malhas.every(malha => modelo.materiais[malha.material]));
+        const quads = modelo.malhas.filter(malha => malha.material === material);
+        assert.equal(quads.length, 1);
+        assert.equal(quads[0].posicoes.length, 18);
+        assert.equal(quads[0].texturas.length, 12);
+        await readFile(new URL(modelo.materiais[material].diffuseMap, modelo.biblioteca));
+    }
+});
 
 test('os itens de missão têm materiais resolvidos, UVs normalizados e escala em metros', async () => {
     const nomes = ['chave.obj', 'chave-boca-dupla.obj', 'saco.obj', 'pilha-aa.obj'];
@@ -325,6 +396,33 @@ test('o gramado cobre os jardins e preserva o piso do NC2A e a rua', async () =>
     for (const { nome, x, z } of obterObjetosMapa().filter(objeto => objeto.modelo === 'arvore-campus.obj')) {
         assert.ok(temGrama(x, z), nome);
     }
+});
+
+test('os canteiros e o sapo ficam fora da passagem e usam os materiais do entorno', async () => {
+    const [jardim, sapo] = await Promise.all([
+        lerModeloComMateriais('jardim-nc2a.obj'),
+        lerModeloComMateriais('sapo.obj')
+    ]);
+    for (const nome of ['folha_verde', 'flor_coral', 'forracao_roxa', 'dracena_bordo', 'capim_verde']) {
+        assert.ok(jardim.malhas.some(malha => malha.material === nome), nome);
+    }
+    const passagem = (x, z) => (x >= -43 && x <= 7 && z >= 20 && z <= 28) ||
+        (x >= -1 && x <= 7 && z >= 12 && z < 20);
+    for (const malha of jardim.malhas) {
+        assert.ok(jardim.materiais[malha.material], malha.material);
+        assert.equal(malha.normais.length, malha.posicoes.length);
+        for (let i = 0; i < malha.posicoes.length; i += 3) {
+            const [x, y, z] = malha.posicoes.slice(i, i + 3);
+            assert.ok(y >= 0 && !passagem(x, z), `${malha.material} em ${x}, ${z}`);
+        }
+    }
+    const instancia = obterObjetosMapa().find(objeto => objeto.nome === 'sapo');
+    assert.equal(instancia.solido, false);
+    assert.equal(instancia.y, 0);
+    assert.equal(passagem(instancia.x, instancia.z), false);
+    assert.ok(sapo.totalVertices / 3 < 10000);
+    assert.equal(sapo.texturas.length * 3, sapo.posicoes.length * 2);
+    await readFile(new URL(sapo.materiais.Sapo.diffuseMap, sapo.biblioteca));
 });
 
 test('a estrada encara a placa e o vizinho paralelo tem a entrada na fachada oposta', async () => {
@@ -521,7 +619,7 @@ test('o mobiliário dos dois andares deixa livres a circulação e o vão da esc
     const contar = (sala, modelo) => objetos.filter(o => o.andar === 'Andar01' && o.sala === sala && o.modelo === modelo).length;
 
     for (const sala of ['Ladesc', 'Lamac', 'LabChain', 'Lagic']) assert.equal(contar(sala, 'computador.obj'), 1);
-    for (const [sala, quantidade] of Object.entries({ Incubauece: 4, GesadPesquisa: 8, Larces: 24, Secretaria: 3 })) {
+    for (const [sala, quantidade] of Object.entries({ Incubauece: 2, GesadPesquisa: 8, Larces: 24, Secretaria: 3 })) {
         assert.equal(contar(sala, 'computador.obj'), quantidade, sala);
     }
     for (const sala of PREDIO_NC2A.andares[1].salas.filter(sala => sala.categoria === 'aula')) {
@@ -529,6 +627,7 @@ test('o mobiliário dos dois andares deixa livres a circulação e o vão da esc
         assert.equal(contar(sala.nome, 'computador.obj'), ['Sala104', 'Sala106'].includes(sala.nome) ? 1 : 2, sala.nome);
     }
     assert.equal(contar('Larces', 'tv.obj'), 1);
+    assert.equal(contar('Larces', 'impressora-tanque.obj'), 2);
     assert.equal(contar('GesadPesquisa', 'rack-baixo.obj'), 1);
     assert.equal(contar('Copa', 'geladeira.obj'), 1);
     assert.equal(contar('Copa', 'filtro.obj'), 1);
@@ -549,8 +648,9 @@ test('a escada liga os dois pisos pelos degraus e pelo patamar', () => {
     const terreo = jogo.adicionarJogador(null);
     assert.ok(superior && terreo);
     try {
+        Object.assign(superior, { x: -3.1, y: 4, z: 3.25 });
+        jogo.localizarJogador(superior);
         assert.deepEqual([superior.y, superior.andar, terreo.y, terreo.andar], [4, 'Andar01', 0, 'Andar00']);
-        Object.assign(superior, { x: -3.1, z: 3.25 });
         Object.assign(terreo, { x: -3.1, z: 9.3 });
         const caminho = [
             [-3.1, 3.25, 4], [-3.1, 4.3, 4], [-3.1, 5.2, 3.5], [-3.1, 7.2, 2.5],
@@ -775,6 +875,9 @@ test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outr
             'Andar00__Recepcao__Int__PortaCorredor', 'Andar00__Recepcao__Int__PortaExterior'
         ].flatMap(par => [`${par}__Min`, `${par}__Max`])
     ]);
+    for (const porta of jogo.criarEstado().portas) {
+        assert.equal(porta.material, portasVidro.has(porta.nome) ? 'vidro' : 'madeira', porta.nome);
+    }
 
     const material = modelo.materiais.PortaBranca;
     assert.equal(material.diffuseMap, '../texturas/porta_branca.jpg');
@@ -836,6 +939,38 @@ test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outr
     }
     assert.deepEqual(jogo.andar.salas.Google.portas, [portaGoogle]);
     assert.deepEqual(jogo.andar.salas.CAIS.portas, ['Andar00__Sala002__Int__Porta.003']);
+});
+
+test('o servidor informa a tentativa de abrir a porta trancada sem mudar seu estado', async t => {
+    const partida = new Jogo();
+    await partida.inicializar();
+    const jogador = partida.adicionarJogador(null);
+    const nome = 'Andar00__Sala002__Int__Porta.002';
+    const porta = partida.portas.get(nome);
+    const estadoPorta = () => partida.criarEstado().portas.find(folha => folha.nome === nome);
+    let agora = 1000;
+    t.mock.method(Date, 'now', () => agora);
+
+    Object.assign(jogador, { x: porta.x, y: 0, z: porta.z - 3, andar: 'Andar00', anguloHorizontal: Math.PI });
+    assert.equal(partida.alternarPorta(jogador.id, nome), false);
+    assert.equal(estadoPorta().tentativaTrancadaEm, 0);
+
+    jogador.z = porta.z - 1.25;
+    assert.equal(partida.alternarPorta(jogador.id, nome), false);
+    assert.equal(estadoPorta().aberta, false);
+    assert.equal(estadoPorta().tentativaTrancadaEm, 1000);
+    agora += 100;
+    assert.equal(partida.alternarPorta(jogador.id, nome), false);
+    assert.equal(estadoPorta().tentativaTrancadaEm, 1000);
+
+    jogador.itemSegurado = 'chave_sala_9';
+    assert.equal(partida.alternarPorta(jogador.id, nome), true);
+    assert.equal(estadoPorta().aberta, true);
+    assert.equal(estadoPorta().tentativaTrancadaEm, 1000);
+    agora += 500;
+    jogador.itemSegurado = null;
+    assert.equal(partida.alternarPorta(jogador.id, nome), true);
+    assert.equal(estadoPorta().aberta, false);
 });
 
 test('o centro de cada folha continua transitável com a porta aberta', () => {
@@ -952,14 +1087,15 @@ test('a colisão acompanha a mesa girada e a escala da lousa', () => {
     assert.equal(jogo.podeOcupar(superior, quadro.x - 0.36, quadro.z + 1.06), true);
 });
 
-test('dois jogadores usam os itens OBJ nas missões, destrancam a porta e controlam o rádio no CAIS', () => {
+test('dois jogadores usam os itens OBJ, destrancam a Sala 9 e controlam o rádio no CAIS', t => {
     const primeiro = jogo.adicionarJogador(null);
     const segundo = jogo.adicionarJogador(null);
     assert.ok(primeiro && segundo);
-    Object.assign(primeiro, { y: 0, andar: 'Andar00' });
+    t.after(() => {
+        jogo.removerJogador(primeiro.id);
+        jogo.removerJogador(segundo.id);
+    });
     assert.notEqual(primeiro.x, segundo.x);
-    primeiro.y = 0;
-    jogo.localizarJogador(primeiro);
 
     function caminhar(jogador, x, z) {
         jogo.movimentarComColisao(jogador, x - jogador.x, z - jogador.z);
@@ -976,68 +1112,30 @@ test('dois jogadores usam os itens OBJ nas missões, destrancam a porta e contro
     }
 
     const itemNoEstado = nome => jogo.criarEstado().itens.find(item => item.nome === nome);
-    const { lixo01, lixeira01, ferramenta01, chave01 } = jogo.andar.salas.Sala002.objetos;
+    const { ferramenta01, chave_sala_9: chave } = jogo.andar.salas.Sala002.objetos;
     const radio = jogo.andar.salas.CAIS.objetos.radio01;
     const porta = jogo.portas.get('Andar00__Sala002__Int__Porta.002');
-
-    for (const [nome, modelo] of [['lixo01', 'saco.obj'], ['chave01', 'chave.obj'], ['ferramenta01', 'chave-boca-dupla.obj']]) {
-        const item = itemNoEstado(nome);
-        assert.equal(item.modelo, modelo);
-        assert.equal(item.ehBloco, false);
-        assert.equal(item.visivel, true);
-        assert.equal(item.escala, 1);
-    }
-    assert.equal(itemNoEstado('ferramenta01').rotacaoY, Math.PI / 2);
 
     primeiro.anguloHorizontal = Math.PI;
     assert.ok(jogo.alternarPorta(primeiro.id, 'Andar00__Sala002__Int__Porta'));
     caminhar(primeiro, 27.55, 6.3);
-    caminhar(primeiro, 26.4, 6.3);
     jogo.atualizar(0);
     assert.equal(primeiro.sala, 'Sala002');
-
-    const lixo = jogo.tasks.get('task_lixo_sala002');
-    interagir(primeiro, lixo01);
-    assert.equal(primeiro.itemSegurado, 'lixo01');
-    assert.equal(lixo.jogadorId, primeiro.id);
-    assert.equal(itemNoEstado('lixo01').visivel, false);
-    caminhar(primeiro, 27.68, 6.35);
-    caminhar(primeiro, 29.85, 6.35);
-    caminhar(primeiro, 29.85, 5.35);
-    interagir(primeiro, lixeira01);
-    assert.equal(lixo.status, 'concluida');
-    assert.equal(lixo01.podePegar, false);
-    assert.equal(primeiro.itemSegurado, null);
-    const sacoDescartado = itemNoEstado('lixo01');
-    assert.equal(sacoDescartado.modelo, 'saco.obj');
-    assert.equal(sacoDescartado.visivel, true);
-    assert.equal(sacoDescartado.y, lixeira01.posicao.y + 0.085);
-
-    caminhar(primeiro, 29.85, 6.35);
     caminhar(primeiro, 27.68, 6.35);
     caminhar(primeiro, 27.68, 10.35);
-    const conserto = jogo.tasks.get('task_conserto_sala002');
     interagir(primeiro, ferramenta01);
     assert.equal(primeiro.itemSegurado, 'ferramenta01');
-    primeiro.y = 4.01;
-    jogo.atualizar(0.05);
-    assert.equal(conserto.progresso, 0);
-    primeiro.y = 0;
+    assert.equal(itemNoEstado('ferramenta01').visivel, false);
 
-    for (let passo = 0; passo < 81; passo++) {
-        jogo.atualizar(0.05);
-    }
-    assert.equal(conserto.status, 'concluida');
-    assert.ok(jogo.soltarItemJogador(primeiro.id));
+    caminhar(primeiro, 27.68, 7.6);
+    interagir(primeiro, chave);
+    assert.equal(primeiro.itemSegurado, chave.nome);
+    assert.equal(itemNoEstado(chave.nome).visivel, false);
     const ferramentaSolta = itemNoEstado('ferramenta01');
     assert.equal(ferramentaSolta.modelo, 'chave-boca-dupla.obj');
     assert.equal(ferramentaSolta.visivel, true);
-    assert.equal(ferramentaSolta.y, primeiro.y);
-
-    caminhar(primeiro, 27.68, 7.6);
-    interagir(primeiro, chave01);
-    assert.equal(primeiro.itemSegurado, 'chave01');
-    assert.equal(itemNoEstado('chave01').visivel, false);
+    assert.equal(ferramentaSolta.y, chave.posicao.y);
+    assert.equal(ferramentaSolta.rotacaoY, Math.PI / 2);
 
     caminhar(segundo, porta.x, 2.5);
     mirar(segundo, porta);
@@ -1076,4 +1174,101 @@ test('dois jogadores usam os itens OBJ nas missões, destrancam a porta e contro
     porta.ultimaInteracaoEm = 0;
     assert.ok(jogo.alternarPorta(segundo.id, porta.nome));
     assert.equal(porta.aberta, false);
+});
+
+test('a equipe conclui os consertos, descarta os sacos OBJ e coleta as pilhas OBJ nos dois andares', async () => {
+    const partida = new Jogo();
+    await partida.inicializar();
+    const jogador = partida.adicionarJogador(null);
+    const conserto = partida.tasks.get('task_conserto_global');
+    const lixo = partida.tasks.get('task_lixo_global');
+    const pilhas = partida.tasks.get('task_pilhas_global');
+    const salas = Object.values(partida.predio.andares).flatMap(andar => Object.values(andar.salas));
+    const objetos = salas.flatMap(sala => Object.values(sala.objetos));
+    const buscar = nome => objetos.find(objeto => objeto.nome === nome);
+    const itemNoEstado = nome => partida.criarEstado().itens.find(item => item.nome === nome);
+
+    function posicionar(x, y, z) {
+        Object.assign(jogador, { x, y, z });
+        partida.localizarJogador(jogador);
+    }
+
+    function interagir(objeto, y = objeto.posicao.y >= 4 ? 4 : 0) {
+        const { x, z } = objeto.posicao;
+        posicionar(x, y, z);
+        assert.ok(partida.interagirComObjetoProximo(jogador.id), objeto.nome);
+    }
+
+    const inicial = partida.criarEstado();
+    const modelos = { 'saco.obj': 6, 'chave.obj': 2, 'chave-boca-dupla.obj': 2, 'pilha-aa.obj': 11 };
+    const itens = [...inicial.itens, ...inicial.coletaveis];
+    for (const [modelo, quantidade] of Object.entries(modelos)) {
+        assert.equal(itens.filter(item => item.modelo === modelo).length, quantidade, modelo);
+    }
+    assert.ok(itens.every(item => !item.ehBloco && item.escala === 1));
+    assert.ok(inicial.itens.filter(item => item.modelo === 'saco.obj').every(item => item.visivel && !item.podePegar));
+    assert.ok(inicial.coletaveis.every(item => !item.visivel && !item.coletado));
+
+    const portaLarces = partida.portas.get('Andar01__Larces__Int__Porta');
+    posicionar(portaLarces.x, 4, portaLarces.z - 1.2);
+    jogador.anguloHorizontal = Math.PI;
+    assert.equal(partida.alternarPorta(jogador.id, portaLarces.nome), false);
+    interagir(buscar('chave_larces'));
+    assert.equal(jogador.itemSegurado, 'chave_larces');
+    posicionar(portaLarces.x, 4, portaLarces.z - 1.2);
+    assert.ok(partida.alternarPorta(jogador.id, portaLarces.nome));
+
+    const ferramenta = buscar('ferramenta01');
+    interagir(ferramenta);
+    assert.equal(jogador.itemSegurado, ferramenta.nome);
+    assert.equal(lixo.ativa, false);
+    assert.equal(pilhas.ativa, false);
+    for (const alvo of conserto.alvos) {
+        posicionar(alvo.x, alvo.andar === 'Andar01' ? 4 : 0, alvo.z);
+        for (let passo = 0; passo < 81; passo++) partida.atualizar(0.05);
+        assert.equal(alvo.concluido, true, alvo.nome);
+    }
+    assert.equal(conserto.status, 'concluida');
+    assert.equal(lixo.ativa, true);
+    assert.equal(partida.iluminacao.energiaLigada, true);
+
+    posicionar(-10, 4, 0);
+    assert.ok(partida.soltarItemJogador(jogador.id));
+    const ferramentaSolta = itemNoEstado(ferramenta.nome);
+    assert.equal(ferramentaSolta.andar, 'Andar01');
+    assert.equal(ferramentaSolta.y, 4);
+    interagir(ferramenta);
+    assert.equal(jogador.itemSegurado, ferramenta.nome);
+    assert.ok(partida.soltarItemJogador(jogador.id));
+
+    const lixeiras = objetos.filter(objeto => objeto.nome.startsWith('lixeira_'));
+    for (const [indice, nome] of [...lixo.itensLixo].entries()) {
+        interagir(buscar(nome));
+        assert.equal(jogador.itemSegurado, nome);
+        assert.equal(itemNoEstado(nome).visivel, false);
+        const lixeira = lixeiras[indice];
+        interagir(lixeira);
+        const sacoDescartado = itemNoEstado(nome);
+        assert.equal(jogador.itemSegurado, null);
+        assert.equal(sacoDescartado.modelo, 'saco.obj');
+        assert.equal(sacoDescartado.visivel, true);
+        assert.equal(sacoDescartado.podePegar, false);
+        assert.equal(sacoDescartado.y, lixeira.posicao.y + 0.085 * lixeira.escala);
+    }
+
+    assert.equal(lixo.status, 'concluida');
+    assert.equal(pilhas.ativa, true);
+    assert.equal(partida.iluminacao.energiaLigada, false);
+    assert.equal(jogador.possuiLanterna, true);
+    assert.ok(partida.criarEstado().coletaveis.every(item => item.visivel && !item.coletado));
+    for (const nome of pilhas.coletaveis) {
+        interagir(buscar(nome));
+        const coletado = partida.criarEstado().coletaveis.find(item => item.nome === nome);
+        assert.equal(coletado.visivel, false);
+        assert.equal(coletado.coletado, true);
+        assert.equal(jogador.itemSegurado, null);
+    }
+    assert.equal(pilhas.status, 'concluida');
+    assert.equal(partida.iluminacao.energiaLigada, true);
+    assert.equal(jogador.possuiLanterna, false);
 });

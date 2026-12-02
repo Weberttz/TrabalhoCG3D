@@ -1,14 +1,9 @@
 # Blender 5.3.0 MTL File: 'None'
 # www.blender.org
 
-newmtl Material_0
-Ns 39.999996
-Ka 1.000000 1.000000 1.000000
-Kd 0.800000 0.800000 0.800000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-map_Kd pufe_textura.webp
+newmtl tecido_pufe
+Ka 0.8 0.8 0.8
+Kd 0.88 0.88 0.88
+Ks 0.09 0.09 0.09
+Ns 24
+map_Kd ../texturas/pufe_textura.webp

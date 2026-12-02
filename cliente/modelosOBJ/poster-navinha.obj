@@ -1,0 +1,30 @@
+# Pôster emoldurado, com a traseira em Z = 0
+mtllib ../modelosMTL/poster-navinha.mtl
+o PosterNavinha
+v -0.46 0 0
+v  0.46 0 0
+v  0.46 1.32 0
+v -0.46 1.32 0
+v -0.46 0 0.018
+v  0.46 0 0.018
+v  0.46 1.32 0.018
+v -0.46 1.32 0.018
+v -0.437 0.029 0.0185
+v  0.437 0.029 0.0185
+v  0.437 1.291 0.0185
+v -0.437 1.291 0.0185
+vt 0 0
+vt 1 0
+vt 1 1
+vt 0 1
+usemtl moldura
+f 1 5 8 4
+f 2 3 7 6
+f 1 2 6 5
+f 4 8 7 3
+f 5 6 10 9
+f 6 7 11 10
+f 12 11 7 8
+f 5 9 12 8
+usemtl arte_navinha
+f 9/1 10/2 11/3 12/4

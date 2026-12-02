@@ -12,11 +12,13 @@ export async function carregarColisoesOBJ(caminho, { incluirSemColisao = false }
     const objetos = [];
 
     let objetoAtual = null;
+    let materialAtual = null;
 
     function criarObjeto(nome) {
         objetoAtual = {
             nome,
-            indices: new Set()
+            indices: new Set(),
+            materiais: new Set()
         };
 
         objetos.push(objetoAtual);
@@ -46,10 +48,15 @@ export async function carregarColisoesOBJ(caminho, { incluirSemColisao = false }
             criarObjeto(valores.join(' '));
         }
 
+        if (tipo === 'usemtl') {
+            materialAtual = valores.join(' ');
+        }
+
         if (tipo === 'f') {
             if (!objetoAtual) {
                 criarObjeto('ObjetoSemNome');
             }
+            if (materialAtual) objetoAtual.materiais.add(materialAtual);
 
             for (const valor of valores) {
                 const indiceOriginal = Number(
@@ -88,6 +95,7 @@ export async function carregarColisoesOBJ(caminho, { incluirSemColisao = false }
 
         const limites = {
             nome: objeto.nome,
+            materiais: [...objeto.materiais],
             minimoX: Infinity,
             maximoX: -Infinity,
             minimoY: Infinity,

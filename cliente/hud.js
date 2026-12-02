@@ -1,3 +1,10 @@
+const ICONES_INVENTARIO = new Map([
+    ['chave.obj', { arquivo: 'chave.png', nome: 'Chave' }],
+    ['chave-boca-dupla.obj', { arquivo: 'chave-boca-dupla.png', nome: 'Chave de boca dupla' }],
+    ['saco.obj', { arquivo: 'saco.png', nome: 'Saco de lixo' }],
+    ['pilha-aa.obj', { arquivo: 'pilha-aa.png', nome: 'Pilha AA' }]
+]);
+
 export function recolherSubString(valor) {
     const letras = Array.from(String(valor ?? ''));
     const indice = letras.findIndex((letra, posicao) =>
@@ -17,7 +24,7 @@ export function criarHUD() {
     hud.className = 'nc2a-hud';
 
     hud.innerHTML = `
-        <section class="nc2a-canto-esquerdo" aria-label="Identidade e horário">
+        <section class="nc2a-canto-esquerdo" aria-label="Identidade">
             <div class="nc2a-identidade">
                 <div class="nc2a-logo" aria-hidden="true">N</div>
                 <div class="nc2a-identidade-textos">
@@ -26,16 +33,18 @@ export function criarHUD() {
                 </div>
             </div>
 
+            <!-- Relógio do HUD desativado.
             <div class="nc2a-relogio" aria-label="Horário">
                 <svg class="nc2a-calendario" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="5" width="18" height="16" rx="0" />
                     <path d="M3 9h18M8 3v4M16 3v4" />
                     <path d="M7 13h2M12 13h2M7 17h2M12 17h2" />
                 </svg>
-                <time id="hud-horario" class="nc2a-hora">--:--</time>
+                <time id="hud-horario" class="nc2a-hora">00:00</time>
                 <span class="nc2a-hora-divisor" aria-hidden="true"></span>
                 <span id="hud-periodo" class="nc2a-periodo">Expediente</span>
             </div>
+            -->
         </section>
 
         <section id="painel-missoes" class="nc2a-missoes" aria-label="Lista de missões">
@@ -73,11 +82,18 @@ export function criarHUD() {
             </div>
         </div>
 
-        <div class="nc2a-hotbar" aria-label="Barra de itens">
-            <div class="nc2a-slot" data-slot="1"><span class="nc2a-slot-numero">1</span><span class="nc2a-slot-item"></span></div>
-            <div class="nc2a-slot" data-slot="2"><span class="nc2a-slot-numero">2</span><span class="nc2a-slot-item"></span></div>
-            <div class="nc2a-slot" data-slot="3"><span class="nc2a-slot-numero">3</span><span class="nc2a-slot-item"></span></div>
-            <div class="nc2a-slot" data-slot="4"><span class="nc2a-slot-numero">4</span><span class="nc2a-slot-item"></span></div>
+        <div class="nc2a-hotbar" role="status" aria-label="Inventário">
+            <div class="nc2a-slot">
+                <img id="hud-item-icone" class="nc2a-slot-icone" alt="" hidden>
+                <span id="hud-item-nome" class="nc2a-slot-item" hidden></span>
+            </div>
+        </div>
+
+        <div id="hud-largar-item" class="nc2a-controles nc2a-controles-largar" hidden>
+            <div class="nc2a-controles-acao">
+                <kbd>G</kbd>
+                <span>Largar item</span>
+            </div>
         </div>
 
         <div class="nc2a-controles" aria-label="Controles do jogo">
@@ -115,13 +131,14 @@ export function criarHUD() {
     const botaoMissoes = hud.querySelector('#botao-missoes');
     const listaMissoes = hud.querySelector('#lista-missoes');
     const setaMissoes = hud.querySelector('#hud-missoes-seta');
-    const elementoHorario = hud.querySelector('#hud-horario');
-    const elementoPeriodo = hud.querySelector('#hud-periodo');
     const elementoInteracao = hud.querySelector('#hud-interacao');
     const nomeInteracao = hud.querySelector('#hud-interacao-nome');
     const acaoInteracao = elementoInteracao.querySelector('strong');
     const toast = hud.querySelector('#hud-toast-missao');
-    const slots = [...hud.querySelectorAll('.nc2a-slot')];
+    const slot = hud.querySelector('.nc2a-slot');
+    const iconeItem = hud.querySelector('#hud-item-icone');
+    const nomeItem = hud.querySelector('#hud-item-nome');
+    const comandoLargar = hud.querySelector('#hud-largar-item');
     const comandoRadio = hud.querySelector('#hud-comando-radio');
     const boxProgresso = hud.querySelector('#hud-progresso-task');
     const tituloProgresso = hud.querySelector('#hud-progresso-titulo');
@@ -131,8 +148,7 @@ export function criarHUD() {
     let missoesVisiveis = true;
     let assinaturaMissoes = null;
     let tempoToast = null;
-    let horarioControladoPeloJogo = false;
-    let slotSelecionado = 0; // 0 = nenhum destaque
+    let assinaturaInventario = null;
 
     function alternarMissoes() {
         missoesVisiveis = !missoesVisiveis;
@@ -155,49 +171,6 @@ export function criarHUD() {
     }
 
     botaoMissoes.addEventListener('click', alternarMissoes);
-
-    function atualizarHorario(hora, minuto, periodo) {
-        // Aceita Date, '09:10', (9, 10, 'Manhã') ou {hora:9, minuto:10, periodo:'Manhã'}.
-        let h;
-        let m;
-        let periodoExterno = periodo;
-
-        if (hora instanceof Date) {
-            h = hora.getHours();
-            m = hora.getMinutes();
-        } else if (typeof hora === 'string') {
-            const resultado = hora.match(/^(\d{1,2}):(\d{2})$/);
-            if (!resultado) return;
-            h = Number(resultado[1]);
-            m = Number(resultado[2]);
-        } else if (hora && typeof hora === 'object') {
-            h = Number(hora.hora ?? hora.horas ?? hora.hour);
-            m = Number(hora.minuto ?? hora.minutos ?? hora.minute ?? 0);
-            periodoExterno = hora.periodo ?? periodo;
-        } else if (typeof hora === 'number') {
-            h = hora;
-            m = minuto ?? 0;
-        } else {
-            return;
-        }
-
-        if (!Number.isFinite(h) || !Number.isFinite(m)) return;
-        if (h < 0 || h > 23 || m < 0 || m > 59) return;
-
-        horarioControladoPeloJogo = true;
-        elementoHorario.textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(m)).padStart(2, '0')}`;
-        elementoPeriodo.textContent = periodoExterno || (h < 12 ? 'Manhã' : h < 18 ? 'Tarde' : 'Noite');
-    }
-
-    // Até o jogo definir um horário próprio, mostra a hora local do navegador.
-    function atualizarRelogioLocal() {
-        if (horarioControladoPeloJogo) return;
-        atualizarHorario(new Date());
-        horarioControladoPeloJogo = false;
-    }
-
-    atualizarRelogioLocal();
-    const intervaloRelogio = setInterval(atualizarRelogioLocal, 15_000);
 
     function atualizarMissoes(missoes = []) {
         const dados = (Array.isArray(missoes) ? missoes : []).map(missao => ({
@@ -247,16 +220,16 @@ export function criarHUD() {
             return;
         }
 
-        const nome = String(
-            objeto.nome ?? objeto.name ?? objeto.id ?? 'Objeto'
-        );
-
-        const ehRadio = nome === 'radio01';
-        const ehPorta = objeto.porta === true || nome.includes('__Int__Porta');
+        const nome = String(objeto.nome ?? '').toLowerCase();
         const ehItem = objeto.item === true;
+        const ehColetavel = objeto.coletavel === true;
+        const ehPorta = objeto.porta === true;
+        const ehRadio = nome === 'radio01';
 
         if (ehItem) {
             acaoInteracao.textContent = 'Pegar';
+        } else if (ehColetavel) {
+            acaoInteracao.textContent = 'Coletar';
         } else if (ehPorta) {
             acaoInteracao.textContent = objeto.aberta ? 'Fechar' : 'Abrir';
         } else if (ehRadio) {
@@ -307,21 +280,23 @@ export function criarHUD() {
         exibirToast(`▤ ${mensagem}`, 'recebimento');
     }
 
-    function selecionarSlot(numero) {
-        slotSelecionado = numero >= 1 && numero <= 4 ? numero : 0;
-        for (const slot of slots) {
-            const selecionado = Number(slot.dataset.slot) === slotSelecionado;
-            slot.classList.toggle('nc2a-slot-selecionado', selecionado);
-        }
-    }
+    function atualizarInventario(item) {
+        const assinatura = item ? `${item.modelo ?? ''}/${item.nome}` : null;
+        if (assinatura === assinaturaInventario) return;
+        assinaturaInventario = assinatura;
 
-    function atualizarInventario(itens = [], selecionado = slotSelecionado) {
-        for (let indice = 0; indice < 4; indice++) {
-            const item = itens[indice];
-            const conteudo = slots[indice].querySelector('.nc2a-slot-item');
-            conteudo.textContent = item ? String(item.nome ?? item.name ?? item) : '';
+        const icone = ICONES_INVENTARIO.get(item?.modelo);
+        iconeItem.hidden = !icone;
+        iconeItem.alt = icone?.nome ?? '';
+        if (icone) {
+            iconeItem.src = `/icones/${icone.arquivo}`;
+        } else {
+            iconeItem.removeAttribute('src');
         }
-        selecionarSlot(Number(selecionado));
+        nomeItem.hidden = !item || Boolean(icone);
+        nomeItem.textContent = nomeItem.hidden ? '' : recolherSubString(item.nome);
+        slot.classList.toggle('nc2a-slot-ocupado', Boolean(item));
+        comandoLargar.hidden = !item;
     }
 
     function aoPressionarTecla(evento) {
@@ -331,22 +306,17 @@ export function criarHUD() {
         if (evento.code === 'KeyM' && !evento.repeat) {
             alternarMissoes();
         }
-
-        const numero = /^Digit([1-4])$/.exec(evento.code)?.[1];
-        if (numero) selecionarSlot(Number(numero));
     }
 
     document.addEventListener('keydown', aoPressionarTecla);
     atualizarMissoes([]);
 
     return {
-        atualizarHorario,
         atualizarMissoes,
         atualizarInteracao,
         mostrarRecebimentoMissoes,
         mostrarConclusaoMissao,
         atualizarInventario,
-        selecionarSlot,
         atualizarProgressoTask,
 
         // O painel é permanente, não modal: não deve bloquear as interações do jogo.
@@ -355,7 +325,6 @@ export function criarHUD() {
         destruir() {
             document.removeEventListener('keydown', aoPressionarTecla);
             botaoMissoes.removeEventListener('click', alternarMissoes);
-            clearInterval(intervaloRelogio);
             clearTimeout(tempoToast);
             hud.remove();
         }

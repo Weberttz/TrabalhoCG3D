@@ -234,7 +234,7 @@ f 118 126 127 119
 f 119 127 128 120
 f 120 128 121 113
 o sofa-recepcao_base
-usemtl base
+usemtl tecido_base
 v -1.60350 0.09000 -0.40250
 v 1.60350 0.09000 -0.40250
 v 1.64750 0.09000 -0.35850
@@ -352,7 +352,7 @@ f 182 190 191 183
 f 183 191 192 184
 f 184 192 185 177
 o sofa-recepcao_tecido
-usemtl tecido
+usemtl tecido_externo
 v -1.60570 0.30000 -0.36050
 v -1.51430 0.30000 -0.36050
 v -1.46550 0.30000 -0.31170
@@ -644,7 +644,7 @@ f 342 350 351 343
 f 343 351 352 344
 f 344 352 345 337
 o sofa-recepcao_assento
-usemtl assento
+usemtl tecido_assento
 v -1.36400 0.31800 -0.19100
 v -0.53600 0.31800 -0.19100
 v -0.50400 0.31800 -0.15900

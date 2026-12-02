@@ -50,22 +50,25 @@ async function carregarModelos() {
 // Missões
 
 function obterNomeMissao(task) {
-  const nomes = {
-    task_lixo_sala002: "Recolher o lixo da Sala 002",
-    task_conserto_sala002: "Consertar o equipamento da Sala 002",
-    task_abrir_porta_02: "Destrancar a porta da Sala 002.002",
-  };
+  if (Array.isArray(task.alvos) && task.alvos.length > 0) {
+    const prontos = task.alvos.filter(a => a.concluido).length;
+    const base = task.titulo || "Consertar computadores";
+    return `${base} (${prontos}/${task.alvos.length})`;
+  }
+
+  if (typeof task.total === "number" && task.total > 0) {
+    const qtd = task.descartados ?? task.coletados ?? 0;
+    const base = task.titulo || "Missão";
+    return `${base} (${qtd}/${task.total})`;
+  }
 
   return (
-    nomes[task.id] ??
-    (task.nome && task.nome !== task.id
-      ? task.nome
-      : String(task.id)
-        .replace(/^task_/, "")
-        .replaceAll("_", " "))
+    task.titulo ||
+    String(task.id)
+      .replace(/^task_/, "")
+      .replaceAll("_", " ")
   );
 }
-
 // Animações
 
 function escolherAnimacao(teclas = {}) {
@@ -114,11 +117,13 @@ async function iniciarJogo() {
     .filter(objeto => objeto.interativo && !objeto.item);
   const radio = criarRadio(objetosInterativos.find(objeto => objeto.nome === 'radio01'));
   let objetoInterativoAtual = null;
+  let itemEmMaos = null;
   configurarAtualizacaoEstado(sessao => {
     const { estado, meuId } = sessao;
     menu.atualizarSessao(sessao);
     efeitosSonoros.atualizar(estado, meuId);
     const ouvinte = estado.jogadores.find(jogador => jogador.id === meuId);
+    itemEmMaos = ouvinte ? estado.itens?.find(item => item.seguradoPor === meuId) ?? null : null;
     radio.sincronizar(estado.radio, ouvinte);
     if (ouvinte && !hud) {
       hud = criarHUD();
@@ -137,6 +142,7 @@ async function iniciarJogo() {
       for (const id of animadores.keys()) renderizador.removerMatrizesOssos(id);
       animadores.clear();
     }
+    hud?.atualizarInventario(itemEmMaos);
   });
 
   iniciarMouse(canvas);
@@ -252,10 +258,17 @@ async function iniciarJogo() {
       }
       inicioMenu = null;
 
-      // Missões do jogador
+      const coletaveis = estado?.coletaveis ?? [];
+      const coletaveisServidor = coletaveis
+        .filter(coletavel => coletavel.visivel && !coletavel.coletado)
+        .map(coletavel => ({
+          ...coletavel,
+          coletavel: true,
+          interativo: true,
+        }));
 
       const minhasMissoes = (estado?.tasks ?? [])
-        .filter((task) => String(task.jogadorId) === String(meuId))
+        .filter((task) => task.ativa !== false)
         .map((task) => ({
           id: task.id,
           nome: obterNomeMissao(task),
@@ -303,16 +316,16 @@ async function iniciarJogo() {
 
       const taskEmProgresso = (estado?.tasks ?? []).find(
         task =>
-          String(task.jogadorId) === String(meuId) &&
           task.status === 'em_andamento' &&
-          task.estaCarregando === true
+          task.progressoPorJogador &&
+          Object.hasOwn(task.progressoPorJogador, String(meuId))
       );
 
       hud.atualizarProgressoTask(
         taskEmProgresso
           ? {
-              titulo: 'Consertando equipamento...',
-              progresso: taskEmProgresso.progresso
+              titulo: 'Consertando computador...',
+              progresso: taskEmProgresso.progressoPorJogador[String(meuId)]
             }
           : null
       );
@@ -328,11 +341,7 @@ async function iniciarJogo() {
       );
 
       const itens = estado?.itens ?? [];
-      const jaSegurandoAlgo = itens.some(
-        item => String(item.seguradoPor) === String(meuId)
-      );
-
-      const itensServidor = jaSegurandoAlgo ? [] : itens.map(item => ({
+      const itensServidor = itemEmMaos ? [] : itens.map(item => ({
         ...item,
         item: true,
         interativo: item.visivel && item.podePegar,
@@ -347,7 +356,8 @@ async function iniciarJogo() {
           [
             ...objetosInterativos,
             ...itensServidor,
-            ...portasInterativas
+            ...portasInterativas,
+            ...coletaveisServidor
           ],
           direcaoOlhar,
           2,
@@ -434,9 +444,9 @@ async function iniciarJogo() {
         jogadores,
         meuId,
         obterOrientacao(),
-        estado?.itens ?? [],
+        [...itens, ...coletaveis],
         estado?.portas ?? [],
-        estado?.iluminacao,
+        estado?.iluminacao
       );
 
     } catch (erro) {

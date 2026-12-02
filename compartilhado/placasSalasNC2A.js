@@ -1,7 +1,7 @@
 import { catalogarNC2A } from './classificadorNC2A.js';
 import { PREDIO_NC2A } from './mapa.js';
 
-const LARGURA_PLACA = 1.55;
+const LARGURA_PLACA = 1;
 const ALTURA_PLACA = 0.34;
 const FOLGA_DO_BATENTE = 0.18;
 
