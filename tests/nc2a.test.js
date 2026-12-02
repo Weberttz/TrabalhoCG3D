@@ -365,6 +365,40 @@ test('os itens de missão têm materiais resolvidos, UVs normalizados e escala e
     assert.ok(alturaSaco + Math.min(...interiorY) < borda);
 });
 
+test('a climatização cobre as salas dos dois pisos e alinha os splits às fotos das paredes', async () => {
+    const modelos = new Set(['ar-condicionado.obj', 'ar-condicionado-mural.obj']);
+    const splits = obterObjetosMapa().filter(objeto => modelos.has(objeto.modelo));
+    assert.equal(splits.length, 35);
+    for (const andar of PREDIO_NC2A.andares) {
+        for (const sala of andar.salas) {
+            const instalacoes = splits.filter(objeto => objeto.andar === andar.nome && objeto.sala === sala.nome);
+            const quantidade = !sala.area || sala.categoria === 'banheiro' ? 0 : sala.nome === 'Google' ? 2 : 1;
+            assert.equal(instalacoes.length, quantidade, sala.nome);
+            for (const split of instalacoes) {
+                assert.ok(!split.solido && !split.interativo && !split.item, split.nome);
+                assert.ok(split.y >= sala.ancora.y + 3.1 && split.y < sala.ancora.y + 4, split.nome);
+            }
+        }
+    }
+
+    const modelo = await carregarColisoesOBJ(new URL('../cliente/modelosOBJ/ar-condicionado-mural.obj', import.meta.url));
+    const fotos = [
+        { sala: 'Google', parede: 5.1, minZ: -7.848, maxZ: -6.854, minY: 3.236, maxY: 3.667 },
+        { sala: 'Google', parede: 19.9, minZ: -9.151, maxZ: -8.160, minY: 3.294, maxY: 3.719 },
+        { sala: 'Recepcao', parede: 6.9, minZ: 5.009, maxZ: 6.892, minY: 3.159, maxY: 3.923 }
+    ];
+    const murais = splits.filter(objeto => objeto.modelo === 'ar-condicionado-mural.obj');
+    assert.equal(murais.length, fotos.length);
+    for (const foto of fotos) {
+        const split = murais.find(objeto => objeto.sala === foto.sala && Math.abs(objeto.x - foto.parede) < 0.025);
+        assert.ok(split, foto.sala);
+        const limites = limitesGlobais(modelo.colisores, split);
+        assert.ok(limites.minZ <= foto.minZ && limites.maxZ >= foto.maxZ, split.nome);
+        assert.ok(limites.minY <= foto.minY && limites.maxY >= foto.maxY, split.nome);
+        assert.ok(limites.maxY < 4, split.nome);
+    }
+});
+
 test('o gramado cobre os jardins e preserva o piso do NC2A e a rua', async () => {
     const modelo = await lerModeloComMateriais('entorno-campus.obj');
     const gramado = modelo.malhas.find(malha => malha.nomeObjeto === 'Gramado');

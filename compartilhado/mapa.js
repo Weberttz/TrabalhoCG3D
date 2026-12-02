@@ -1,4 +1,5 @@
 import { gerarIluminacaoNC2A } from './iluminacaoNC2A.js';
+import { gerarClimatizacaoNC2A } from './climatizacaoNC2A.js';
 import { gerarMobiliarioSala } from './mobiliarioNC2A.js';
 import { MOBILIARIO_TERREO_NC2A } from './mobiliarioTerreoNC2A.js';
 import { MOBILIARIO_SUPERIOR_NC2A } from './mobiliarioSuperiorNC2A.js';
@@ -175,6 +176,7 @@ export const MAPA = [
 ];
 
 export const ILUMINACAO_NC2A = gerarIluminacaoNC2A(PREDIO_NC2A.andares);
+const CLIMATIZACAO_NC2A = gerarClimatizacaoNC2A(PREDIO_NC2A.andares);
 
 export function obterObjetosMapa() {
     const objetos = [];
@@ -210,7 +212,7 @@ export function obterObjetosMapa() {
         }
     }
 
-    return [...objetos, ...ILUMINACAO_NC2A.luminarias, ...OBJETOS_AREA_EXTERNA_NC2A];
+    return [...objetos, ...CLIMATIZACAO_NC2A, ...ILUMINACAO_NC2A.luminarias, ...OBJETOS_AREA_EXTERNA_NC2A];
 }
 
 // Determina a sala lógica do jogador em áreas

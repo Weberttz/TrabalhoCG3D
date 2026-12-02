@@ -65,6 +65,7 @@ function localizarArquivo(url) {
     'classificadorNC2A.js',
     'placasSalasNC2A.js',
     'iluminacaoNC2A.js',
+    'climatizacaoNC2A.js',
     'areaExternaNC2A.js'
   ];
 
