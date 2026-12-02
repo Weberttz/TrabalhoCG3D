@@ -149,8 +149,8 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         movel('sofa', 'sofa-recepcao.obj', -10.78, 9.08, -Q, { escala: 0.84 }),
         ...[['norte', 8.87], ['sul', 10.01]].flatMap(([lado, z]) => [
             movel(`mesa_lateral_${lado}`, 'mesa-lateral.obj', -12.57, z),
-            movel(`impressora_${lado}`, 'impressora-tanque.obj', -12.57, z, -Q,
-                { dy: TAMPO_MESA_LATERAL, solido: false })
+            //movel(`impressora_${lado}`, 'impressora-tanque.obj', -12.57, z, -Q,
+            //   { dy: TAMPO_MESA_LATERAL, solido: false })
         ]),
         movel('poltrona', 'poltrona.obj', -12.53, 11.18, Math.PI),
         pilhaMissao('pilha08', -17.95, 0, 4.43)
