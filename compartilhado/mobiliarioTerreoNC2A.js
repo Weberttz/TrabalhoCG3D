@@ -6,6 +6,8 @@ import {
 const QUARTO_DE_VOLTA = Math.PI / 2;
 const ALTURA_TAMPO = 0.78;
 const ALTURA_MESA_AULA = 0.79;
+const ALTURA_MESA_GOOGLE = 0.817;
+const MESA_REDONDA_NORTE = [12.39, -9.83];
 
 function cadeiraGamer(id, x, z, angulo) {
     return movel(id, 'office-chair-jogo.obj', x, z, angulo);
@@ -203,7 +205,9 @@ export const MOBILIARIO_TERREO_NC2A = {
         ...mesaGrupo('grupo_sudoeste', 6.76, -6.69),
         ...mesaGrupo('grupo_nordeste', 17.63, -10.14),
         ...mesaGrupo('grupo_sudeste', 17.72, -6.52),
-        ...mesaComPufes('mesa_redonda_norte', 12.39, -9.83),
+        ...mesaComPufes('mesa_redonda_norte', ...MESA_REDONDA_NORTE),
+        movel('baralho', 'baralho-cores.obj', ...MESA_REDONDA_NORTE, 0.26,
+            { dy: ALTURA_MESA_GOOGLE, solido: false }),
         ...mesaComPufes('mesa_redonda_sul', 12.51, -6.65),
         movel('equipamento_quebrado_03', 'computador2.obj', 7.02, -9.83, Math.PI,
             { nome: 'equipamentoQuebrado03', dy: 1.178, escala: 0.72, solido: false }),

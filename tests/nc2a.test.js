@@ -72,7 +72,9 @@ test('a mobília cabe nas salas e fica fora do giro das portas', async () => {
         ...objeto,
         limites: limitesGlobais(modelos.get(objeto.modelo).colisores, objeto)
     }));
-    const acessorios = new Set(['kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj']);
+    const acessorios = new Set([
+        'kit-perifericos.obj', 'ssd-externo.obj', 'switch-rede.obj', 'impressora-tanque.obj', 'baralho-cores.obj'
+    ]);
     const modelosDeTampo = new Set(['notebook.obj', 'chave.obj', 'chave-boca-dupla.obj', ...acessorios]);
 
     assert.equal(new Set(objetos.map(objeto => objeto.nome)).size, objetos.length);
@@ -164,6 +166,7 @@ test('o térreo respeita as salas vazias e os assentos e equipamentos da planta'
     assert.equal(contar('Laura', 'office-chair-jogo.obj'), 12);
     assert.equal(contar('Google', 'mesa-google.obj'), 2);
     assert.equal(contar('Google', 'pufe.obj'), 8);
+    assert.equal(contar('Google', 'baralho-cores.obj'), 1);
     assert.equal(contar('Sala002.004', 'office-chair-jogo.obj'), 9);
     assert.equal(contar('CAIS', 'cadeira.obj'), 12);
     assert.equal(contar('CAIS', 'armario-alto.obj'), 4);
@@ -587,6 +590,7 @@ test('o mobiliário dos dois andares deixa livres a circulação e o vão da esc
         assert.equal(contar(sala.nome, 'computador.obj'), ['Sala104', 'Sala106'].includes(sala.nome) ? 1 : 2, sala.nome);
     }
     assert.equal(contar('Larces', 'tv.obj'), 1);
+    assert.equal(contar('Larces', 'impressora-tanque.obj'), 2);
     assert.equal(contar('GesadPesquisa', 'rack-baixo.obj'), 1);
     assert.equal(contar('Copa', 'geladeira.obj'), 1);
     assert.equal(contar('Copa', 'filtro.obj'), 1);
