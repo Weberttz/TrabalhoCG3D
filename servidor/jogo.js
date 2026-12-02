@@ -38,6 +38,7 @@ export const CONFIGURACAO = Object.freeze({
 });
 
 const TECLAS_PERMITIDAS = ['w', 'a', 's', 'd'];
+const INTERVALO_INTERACAO_PORTA_MS = 350;
 
 const TECLAS_SOLTAS = Object.freeze({
     w: false,
@@ -696,6 +697,7 @@ export class Jogo {
             const porta = {
                 nome: caixa.nome,
                 par,
+                material: caixa.materiais.includes('PortaVidro') ? 'vidro' : 'madeira',
                 x: centroX + origemX,
                 y: centroY + origemY,
                 z: centroZ + origemZ,
@@ -707,7 +709,9 @@ export class Jogo {
                     z: origemZ + pivoZ - sentido * (centroX - pivoX)
                 },
                 aberta: false,
+                chaveNecessaria: null,
                 ultimaInteracaoEm: 0,
+                tentativaTrancadaEm: 0,
                 aoInteragir: null
             };
 
@@ -748,9 +752,16 @@ export class Jogo {
         }
 
         const agora = Date.now();
-        if (agora - porta.ultimaInteracaoEm < 350) return false;
+        if (agora - porta.ultimaInteracaoEm < INTERVALO_INTERACAO_PORTA_MS) return false;
 
         const folhas = this.paresPortas.get(porta.par) ?? [porta];
+        if (porta.chaveNecessaria !== null && jogador.itemSegurado !== porta.chaveNecessaria) {
+            if (agora - porta.tentativaTrancadaEm >= INTERVALO_INTERACAO_PORTA_MS) {
+                for (const folha of folhas) folha.tentativaTrancadaEm = agora;
+            }
+            return false;
+        }
+
         const aberta = !porta.aberta;
         const novoEstado = new Map(this.portas);
         for (const folha of folhas) {
@@ -776,6 +787,7 @@ export class Jogo {
         for (const folha of folhas) {
             folha.ultimaInteracaoEm = agora;
             folha.aberta = aberta;
+            folha.chaveNecessaria = null;
         }
 
         console.log(`[PORTA] ${porta.par ?? porta.nome}:`, aberta ? 'Aberta' : 'Fechada');
@@ -796,19 +808,8 @@ export class Jogo {
 
         const folhas = this.paresPortas.get(porta.par) ?? [porta];
 
-        const aoDestrancar = (portaAlvo, jogador) => {
-            if (jogador.itemSegurado !== nomeItemChave) {
-                return false;
-            }
-
-            for (const folha of folhas) {
-                folha.aoInteragir = null;
-            }
-            return true;
-        };
-
         for (const folha of folhas) {
-            folha.aoInteragir = aoDestrancar;
+            folha.chaveNecessaria = nomeItemChave;
         }
 
         return true;
@@ -1239,6 +1240,8 @@ export class Jogo {
             },
             portas: [...this.portas.values()].map(porta => ({
                 nome: porta.nome,
+                par: porta.par,
+                material: porta.material,
                 x: porta.x,
                 y: porta.y,
                 z: porta.z,
@@ -1247,7 +1250,8 @@ export class Jogo {
                 sentido: porta.sentido,
                 centroPar: porta.centroPar,
                 centroAberto: porta.centroAberto,
-                aberta: porta.aberta
+                aberta: porta.aberta,
+                tentativaTrancadaEm: porta.tentativaTrancadaEm
             })),
 
             iluminacao : {

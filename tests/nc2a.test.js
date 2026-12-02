@@ -803,6 +803,9 @@ test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outr
             'Andar00__Recepcao__Int__PortaCorredor', 'Andar00__Recepcao__Int__PortaExterior'
         ].flatMap(par => [`${par}__Min`, `${par}__Max`])
     ]);
+    for (const porta of jogo.criarEstado().portas) {
+        assert.equal(porta.material, portasVidro.has(porta.nome) ? 'vidro' : 'madeira', porta.nome);
+    }
 
     const material = modelo.materiais.PortaBranca;
     assert.equal(material.diffuseMap, '../texturas/porta_branca.jpg');
@@ -864,6 +867,38 @@ test('o NC2A usa vidro com ferragens nas entradas selecionadas e mantém as outr
     }
     assert.deepEqual(jogo.andar.salas.Google.portas, [portaGoogle]);
     assert.deepEqual(jogo.andar.salas.CAIS.portas, ['Andar00__Sala002__Int__Porta.003']);
+});
+
+test('o servidor informa a tentativa de abrir a porta trancada sem mudar seu estado', async t => {
+    const partida = new Jogo();
+    await partida.inicializar();
+    const jogador = partida.adicionarJogador(null);
+    const nome = 'Andar00__Sala002__Int__Porta.002';
+    const porta = partida.portas.get(nome);
+    const estadoPorta = () => partida.criarEstado().portas.find(folha => folha.nome === nome);
+    let agora = 1000;
+    t.mock.method(Date, 'now', () => agora);
+
+    Object.assign(jogador, { x: porta.x, y: 0, z: porta.z - 3, andar: 'Andar00', anguloHorizontal: Math.PI });
+    assert.equal(partida.alternarPorta(jogador.id, nome), false);
+    assert.equal(estadoPorta().tentativaTrancadaEm, 0);
+
+    jogador.z = porta.z - 1.25;
+    assert.equal(partida.alternarPorta(jogador.id, nome), false);
+    assert.equal(estadoPorta().aberta, false);
+    assert.equal(estadoPorta().tentativaTrancadaEm, 1000);
+    agora += 100;
+    assert.equal(partida.alternarPorta(jogador.id, nome), false);
+    assert.equal(estadoPorta().tentativaTrancadaEm, 1000);
+
+    jogador.itemSegurado = 'chave_sala_9';
+    assert.equal(partida.alternarPorta(jogador.id, nome), true);
+    assert.equal(estadoPorta().aberta, true);
+    assert.equal(estadoPorta().tentativaTrancadaEm, 1000);
+    agora += 500;
+    jogador.itemSegurado = null;
+    assert.equal(partida.alternarPorta(jogador.id, nome), true);
+    assert.equal(estadoPorta().aberta, false);
 });
 
 test('o centro de cada folha continua transitável com a porta aberta', () => {

@@ -1,11 +1,14 @@
-const ARQUIVOS = {
-    passo: '/audios/passos2.mp3',
-    porta: '/audios/abrir-porta.mp3'
+const EFEITOS = {
+    passo: { arquivo: '/audios/passos2.mp3', ganho: 0.88, duracao: 0.20 },
+    madeira_abrir: { arquivo: '/audios/abrir-porta.mp3', ganho: 0.32, inicio: 0.012, duracao: 0.85 },
+    madeira_fechar: { arquivo: '/audios/abrir-porta.mp3', ganho: 0.32, inicio: 1.49, duracao: 0.78 },
+    madeira_trancada: { arquivo: '/audios/porta-madeira-trancada.mp3', ganho: 0.25 },
+    vidro_abrir: { arquivo: '/audios/abrir-porta-vidro.mp3', ganho: 0.29 },
+    vidro_fechar: { arquivo: '/audios/fechar-porta-vidro.mp3', ganho: 0.28 }
 };
 
-// Inícios de impactos individuais na gravação de passos.
-const AMOSTRAS_PASSO = [0.70, 1.24, 1.71, 4.56, 5.10, 6.80];
-const DURACAO_AMOSTRA = 0.23;
+// Recortes de passos2.mp3, começando alguns milissegundos antes de cada impacto.
+const AMOSTRAS_PASSO = [0.391, 1.097, 1.794, 2.470, 3.137, 3.791, 4.484, 5.141, 5.838, 6.518];
 const PRIMEIRO_PASSO = 0.17;
 const DISTANCIA_PASSO = 1.05;
 const PAUSA_EM_ATUALIZACOES = 6;
@@ -43,10 +46,11 @@ export function criarRastreadorEfeitos(tocar) {
             const anterior = jogadoresAnteriores.get(jogador.id);
             const atual = { jogador, distancia: 0, limite: PRIMEIRO_PASSO, ultimoMovimento: -Infinity };
             jogadoresAtuais.set(jogador.id, atual);
-            if (!anterior || anterior.jogador.andar !== jogador.andar) continue;
+            if (!anterior) continue;
 
             const deslocamento = Math.hypot(
                 jogador.x - anterior.jogador.x,
+                jogador.y - anterior.jogador.y,
                 jogador.z - anterior.jogador.z
             );
             if (deslocamento > DESLOCAMENTO_MAXIMO) continue;
@@ -71,10 +75,24 @@ export function criarRastreadorEfeitos(tocar) {
 
         const portasAtuais = new Map();
         for (const porta of estado.portas ?? []) {
-            portasAtuais.set(porta.nome, porta.aberta);
-            if (porta.aberta && portasAnteriores.get(porta.nome) === false) {
-                const volume = volumePorDistancia(ouvinte, porta, 16);
-                if (volume > 0) tocar('porta', volume);
+            // As duas folhas de um mesmo vão compartilham o som.
+            const chave = porta.par ?? porta.nome;
+            if (portasAtuais.has(chave)) continue;
+            portasAtuais.set(chave, porta);
+            const anterior = portasAnteriores.get(chave);
+            if (!anterior) continue;
+
+            const material = porta.material === 'vidro' ? 'vidro' : 'madeira';
+            let efeito;
+            if (anterior.aberta !== porta.aberta) {
+                efeito = `${material}_${porta.aberta ? 'abrir' : 'fechar'}`;
+            } else if (material === 'madeira' && porta.tentativaTrancadaEm > (anterior.tentativaTrancadaEm ?? 0)) {
+                efeito = 'madeira_trancada';
+            }
+            if (efeito) {
+                const origem = { ...porta, ...porta.centroPar };
+                const volume = volumePorDistancia(ouvinte, origem, 16);
+                if (volume > 0) tocar(efeito, volume);
             }
         }
         portasAnteriores = portasAtuais;
@@ -85,8 +103,9 @@ export function criarEfeitosSonoros() {
     let contexto = null;
     let proximaAmostra = 0;
     const buffers = new Map();
-    const arquivos = new Map(Object.entries(ARQUIVOS).map(([efeito, caminho]) => [
-        efeito,
+    const caminhos = new Set(Object.values(EFEITOS).map(efeito => efeito.arquivo));
+    const arquivos = new Map([...caminhos].map(caminho => [
+        caminho,
         fetch(caminho).then(resposta => {
             if (!resposta.ok) throw new Error(`${caminho} retornou HTTP ${resposta.status}`);
             return resposta.arrayBuffer();
@@ -101,8 +120,8 @@ export function criarEfeitosSonoros() {
         if (!AudioContextClass) return;
         if (!contexto) {
             contexto = new AudioContextClass();
-            for (const [efeito, arquivo] of arquivos) {
-                buffers.set(efeito, arquivo.then(dados =>
+            for (const [caminho, arquivo] of arquivos) {
+                buffers.set(caminho, arquivo.then(dados =>
                     dados ? contexto.decodeAudioData(dados) : null
                 ).catch(erro => {
                     console.warn('[EFEITOS SONOROS]', erro);
@@ -118,16 +137,18 @@ export function criarEfeitosSonoros() {
     function tocar(efeito, volume) {
         const instante = performance.now();
         const passo = efeito === 'passo';
-        buffers.get(efeito)?.then(buffer => {
+        const configuracao = EFEITOS[efeito];
+        buffers.get(configuracao.arquivo)?.then(buffer => {
             const atrasoMaximo = passo ? 300 : 900;
             if (!buffer || contexto.state !== 'running' ||
                 performance.now() - instante > atrasoMaximo) return;
 
-            const inicio = passo ? AMOSTRAS_PASSO[proximaAmostra++ % AMOSTRAS_PASSO.length] : 0;
-            const duracao = passo ? DURACAO_AMOSTRA : buffer.duration;
+            const inicio = passo ? AMOSTRAS_PASSO[proximaAmostra++ % AMOSTRAS_PASSO.length] : configuracao.inicio ?? 0;
+            const duracao = Math.min(configuracao.duracao ?? buffer.duration, buffer.duration - inicio);
+            if (duracao <= 0.024) return;
             const agora = contexto.currentTime;
             const ganho = contexto.createGain();
-            const intensidade = volume * (passo ? 0.52 : 0.32);
+            const intensidade = volume * configuracao.ganho;
             ganho.gain.setValueAtTime(0, agora);
             ganho.gain.linearRampToValueAtTime(intensidade, agora + 0.008);
             ganho.gain.setValueAtTime(intensidade, agora + duracao - 0.024);
