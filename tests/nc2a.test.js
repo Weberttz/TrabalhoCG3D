@@ -243,9 +243,10 @@ test('é possível atravessar os quatro corredores entre fileiras do auditório'
 async function lerModeloComMateriais(nome) {
     const caminho = new URL(`../cliente/modelosOBJ/${nome}`, import.meta.url);
     const modelo = leitorOBJ.parseOBJ(await readFile(caminho, 'utf8'));
-    const biblioteca = new URL(modelo.materialLibs[0], caminho);
-    const materiais = leitorMTL.parseMTL(await readFile(biblioteca, 'utf8'));
-    return { ...modelo, biblioteca, materiais };
+    const bibliotecas = modelo.materialLibs.map(arquivo => new URL(arquivo, caminho));
+    const materiais = await Promise.all(bibliotecas.map(async arquivo =>
+        leitorMTL.parseMTL(await readFile(arquivo, 'utf8'))));
+    return { ...modelo, biblioteca: bibliotecas[0], materiais: Object.assign({}, ...materiais) };
 }
 
 test('as miniaturas ficam no mapa e o ET fica atrás da árvore fora da área jogável', async () => {
@@ -277,6 +278,38 @@ test('as miniaturas ficam no mapa e o ET fica atrás da árvore fora da área jo
             assert.ok(modelo.materiais[malha.material], malha.material);
             assert.equal(malha.posicoes.length, malha.normais.length);
         }
+    }
+});
+
+test('as referências de arcade ficam na LDI e as telas de Pong em dois PCs da Incubauece', async () => {
+    const objetos = obterObjetosMapa();
+    const poster = objetos.find(objeto => objeto.modelo === 'poster-navinha.obj');
+    const bola = objetos.find(objeto => objeto.modelo === 'bola-vermelha.obj');
+    const pombo = objetos.find(objeto => objeto.modelo === 'pombo-campus.obj');
+    const computadores = objetos.filter(objeto => objeto.modelo === 'computador-pong.obj');
+    assert.equal(poster.sala, 'Ldi');
+    assert.equal(bola.sala, poster.sala);
+    assert.equal(bola.y, 0);
+    assert.equal(pombo.sala, SALA_EXTERIOR_NC2A);
+    assert.equal(pombo.y, 0);
+    assert.ok(jogo.podeOcupar({ id: -1, y: 0 }, pombo.x, pombo.z));
+    assert.equal(computadores.length, 2);
+    assert.ok(computadores.every(objeto => objeto.sala === 'Incubauece' && objeto.andar === 'Andar01'));
+    for (const objeto of [poster, bola, pombo, ...computadores]) {
+        assert.ok(!objeto.solido && !objeto.interativo && !objeto.item);
+    }
+
+    for (const [arquivo, material] of [
+        ['poster-navinha.obj', 'arte_navinha'],
+        ['computador-pong.obj', 'tela_pong']
+    ]) {
+        const modelo = await lerModeloComMateriais(arquivo);
+        assert.ok(modelo.malhas.every(malha => modelo.materiais[malha.material]));
+        const quads = modelo.malhas.filter(malha => malha.material === material);
+        assert.equal(quads.length, 1);
+        assert.equal(quads[0].posicoes.length, 18);
+        assert.equal(quads[0].texturas.length, 12);
+        await readFile(new URL(modelo.materiais[material].diffuseMap, modelo.biblioteca));
     }
 });
 
@@ -585,7 +618,7 @@ test('o mobiliário dos dois andares deixa livres a circulação e o vão da esc
     const contar = (sala, modelo) => objetos.filter(o => o.andar === 'Andar01' && o.sala === sala && o.modelo === modelo).length;
 
     for (const sala of ['Ladesc', 'Lamac', 'LabChain', 'Lagic']) assert.equal(contar(sala, 'computador.obj'), 1);
-    for (const [sala, quantidade] of Object.entries({ Incubauece: 4, GesadPesquisa: 8, Larces: 24, Secretaria: 3 })) {
+    for (const [sala, quantidade] of Object.entries({ Incubauece: 2, GesadPesquisa: 8, Larces: 24, Secretaria: 3 })) {
         assert.equal(contar(sala, 'computador.obj'), quantidade, sala);
     }
     for (const sala of PREDIO_NC2A.andares[1].salas.filter(sala => sala.categoria === 'aula')) {
