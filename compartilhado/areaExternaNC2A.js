@@ -36,7 +36,7 @@ export const OBJETOS_AREA_EXTERNA_NC2A = [
     { nome: 'jardim_nc2a', modelo: 'jardim-nc2a.obj', x: 0, y: 0, z: 0, solido: false },
     { nome : 'sol', modelo: 'sol.obj', x: 85, y: 60, z: 45, escala: 3, solido: false},
     { nome: 'sapo', modelo: 'sapo.obj', x: -30.98, y: 0, z: 17.93, escala: 0.8, rotacaoY: Math.PI / 3, solido: false },
-    { nome: 'pombo', modelo: 'pombo-campus.obj', x: -40.72, y: 0, z: 16.85, rotacaoY: -0.52, solido: false },
+    { nome: 'pombo', modelo: 'pombo.obj', x: -40.72, y: 0, z: 16.85, escala: 0.6, rotacaoY: -0.52, solido: false },
     {
         nome: 'et_verde', modelo: 'et-verde.obj',
         x: ARVORE_DO_ET.x + 0.62, y: 0, z: ARVORE_DO_ET.z - 1.36,
