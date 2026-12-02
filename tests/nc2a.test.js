@@ -243,6 +243,37 @@ async function lerModeloComMateriais(nome) {
     return { ...modelo, biblioteca, materiais };
 }
 
+test('os estofados do Google, da Recepção e dos laboratórios usam as cores de cada sala', async () => {
+    const objetos = obterObjetosMapa();
+    const sofas = objetos.filter(objeto => objeto.modelo === 'sofa-recepcao.obj');
+    const pufes = objetos.filter(objeto => objeto.modelo === 'pufe.obj');
+    const escuro = [22, 26, 17].map(canal => canal / 255);
+    assert.deepEqual(sofas.find(objeto => objeto.sala === 'Recepcao').corEstofado, escuro);
+    assert.ok(sofas.filter(objeto => objeto.sala !== 'Recepcao').every(objeto => !objeto.corEstofado));
+    const pufesGesad = pufes.filter(objeto => objeto.sala === 'GesadPesquisa');
+    assert.equal(pufesGesad.length, 3);
+    for (const pufe of pufesGesad) assert.deepEqual(pufe.corEstofado, escuro);
+
+    const cadeirasGoogle = objetos.filter(objeto => objeto.sala === 'Google' && objeto.modelo === 'cadeira.obj');
+    const paletaGoogle = new Set(cadeirasGoogle.map(objeto => objeto.corEstofado.join(',')));
+    for (const mesa of ['mesa_redonda_norte', 'mesa_redonda_sul']) {
+        const pufesDaMesa = pufes.filter(objeto => objeto.sala === 'Google' && objeto.nome.includes(mesa));
+        assert.equal(pufesDaMesa.length, 4);
+        assert.deepEqual(new Set(pufesDaMesa.map(objeto => objeto.corEstofado.join(','))), paletaGoogle);
+    }
+
+    const [sofa, pufe] = await Promise.all([
+        lerModeloComMateriais('sofa-recepcao.obj'),
+        lerModeloComMateriais('pufe.obj')
+    ]);
+    for (const { material } of sofa.malhas.filter(malha => malha.material !== 'pe')) {
+        assert.match(material, /^tecido_/);
+        assert.ok(sofa.materiais[material].diffuse.every(canal => canal >= 0.77));
+    }
+    assert.ok(pufe.malhas.every(malha => malha.material === 'tecido_pufe'));
+    await readFile(new URL(pufe.materiais.tecido_pufe.diffuseMap, pufe.biblioteca));
+});
+
 test('os itens de missão têm materiais resolvidos, UVs normalizados e escala em metros', async () => {
     const nomes = ['chave.obj', 'chave-boca-dupla.obj', 'saco.obj', 'pilha-aa.obj'];
     const [chave, ferramenta, saco, pilha] = await Promise.all(nomes.map(lerModeloComMateriais));

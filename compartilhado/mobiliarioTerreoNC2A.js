@@ -1,16 +1,11 @@
-import { estacaoLaboratorio, movel, pilhaCaixas, itemMissao, pilhaMissao } from './mobiliarioNC2A.js';
+import {
+    CORES_ESTOFADO, COR_ESTOFADO_ESCURO, estacaoLaboratorio, movel, pilhaCaixas, itemMissao, pilhaMissao
+} from './mobiliarioNC2A.js';
 
 // Coordenadas X/Z da planta anotada do térreo, com origem em (0, 0, 0).
 const QUARTO_DE_VOLTA = Math.PI / 2;
 const ALTURA_TAMPO = 0.78;
 const ALTURA_MESA_AULA = 0.79;
-
-const CORES_ESTOFADO = [
-    [0.12, 0.42, 0.96],
-    [0.16, 0.73, 0.28],
-    [1, 0.81, 0.16],
-    [0.95, 0.19, 0.19]
-];
 
 function cadeiraGamer(id, x, z, angulo) {
     return movel(id, 'office-chair-jogo.obj', x, z, angulo);
@@ -71,7 +66,7 @@ function mesaComPufes(id, x, z) {
         movel(id, 'mesa-google.obj', x - 0.18, z - 0.18, 0, { dy: 0.254, escala: 0.58 }),
         ...lugares.map(([dx, dz], i) =>
             movel(`${id}_pufe_${i + 1}`, 'pufe.obj', x + dx + 0.299, z + dz + 0.299, 0,
-                { dy: 0.588, escala: 0.59 })
+                { dy: 0.588, escala: 0.59, corEstofado: CORES_ESTOFADO[i] })
         )
     ];
 }
@@ -131,7 +126,8 @@ export const MOBILIARIO_TERREO_NC2A = {
         itemMissao('lixo01', 'saco.obj', 44.59, 0, 3.59, { podePegar: false })
     ],
     Recepcao: [
-        movel('sofa', 'sofa-recepcao.obj', 6.2, 8.76, -QUARTO_DE_VOLTA),
+        movel('sofa', 'sofa-recepcao.obj', 6.2, 8.76, -QUARTO_DE_VOLTA,
+            { corEstofado: COR_ESTOFADO_ESCURO }),
         movel('lixeira', 'lixeira.obj', 6.45, 4.85, 0,
             { nome: 'lixeira_recepcao', interativo: true }),
         movel('extintor', 'extintor.obj', 6.73, 5.88, -QUARTO_DE_VOLTA, { dy: 0.66 }),

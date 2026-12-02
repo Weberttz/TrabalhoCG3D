@@ -1,9 +1,8 @@
-import { movel, pilhaCaixas, pilhaMissao, itemMissao } from './mobiliarioNC2A.js';
+import { CORES_ESTOFADO, COR_ESTOFADO_ESCURO, movel, pilhaCaixas, pilhaMissao, itemMissao } from './mobiliarioNC2A.js';
 
 // Coordenadas da planta superior, medidas na origem do OBJ do NC2A.
 const Q = Math.PI / 2;
 const TAMPO = 0.78;
-const CORES = [[0.12, 0.42, 0.96], [0.16, 0.73, 0.28], [1, 0.81, 0.16], [0.95, 0.19, 0.19]];
 
 function gamer(id, x, z, angulo, escala = 1) {
     return movel(id, 'office-chair-jogo.obj', x, z, angulo, { escala });
@@ -11,7 +10,7 @@ function gamer(id, x, z, angulo, escala = 1) {
 
 function cadeira(id, x, z, angulo, cor) {
     return movel(id, 'cadeira.obj', x, z, angulo,
-        { corEstofado: CORES[cor % CORES.length] });
+        { corEstofado: CORES_ESTOFADO[cor % CORES_ESTOFADO.length] });
 }
 
 function pc(id, x, z, angulo, escala = 1, dy = TAMPO) {
@@ -122,7 +121,8 @@ export const MOBILIARIO_SUPERIOR_NC2A = {
         movel('sofa_norte', 'sofa-recepcao.obj', -11.81, -11.47, 0, { escala: 0.73 }),
         movel('sofa_leste', 'sofa-recepcao.obj', -9.66, -9.29, -Q, { escala: 0.73 }),
         ...[[-12.22, -9.96], [-11.40, -9.24], [-12.34, -8.82]].map(([x, z], i) =>
-            movel(`pufe_${i}`, 'pufe.obj', x + 0.299, z + 0.299, 0, { dy: 0.588, escala: 0.59 })),
+            movel(`pufe_${i}`, 'pufe.obj', x + 0.299, z + 0.299, 0,
+                { dy: 0.588, escala: 0.59, corEstofado: COR_ESTOFADO_ESCURO })),
         movel('rack', 'rack-baixo.obj', -9.57, -5.79, -Q),
         movel('rack_switch', 'switch-rede.obj', -9.57, -6.03, -Q, { dy: 0.70, solido: false }),
         movel('rack_ssd', 'ssd-externo.obj', -9.55, -5.44, -Q + 0.23, { dy: 0.70, solido: false }),

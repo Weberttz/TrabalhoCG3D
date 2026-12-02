@@ -1,3 +1,12 @@
+export const CORES_ESTOFADO = [
+    [0.12, 0.42, 0.96],
+    [0.16, 0.73, 0.28],
+    [1, 0.81, 0.16],
+    [0.95, 0.19, 0.19]
+];
+
+export const COR_ESTOFADO_ESCURO = [22 / 255, 26 / 255, 17 / 255];
+
 const mesa = (id, dx, dz) => ({
     id, modelo: 'mesa.obj', dx, dz, solido: true
 });
