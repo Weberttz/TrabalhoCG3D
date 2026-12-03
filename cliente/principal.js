@@ -31,9 +31,10 @@ const menu = criarMenuEntrada(conectar);
 // Carregamento dos modelos obj 
 
 async function carregarModelos() {
-  const nomesModelos = new Set(
-    obterObjetosMapa().map(objeto => objeto.modelo).filter(Boolean)
-  );
+  const nomesModelos = new Set([
+    ...obterObjetosMapa().map(objeto => objeto.modelo).filter(Boolean),
+    'guirlanda.obj'
+  ]);
 
   const modelos = await Promise.all([...nomesModelos].map(async nome => {
     const modelo = await leitorOBJ.carregarArquivo(`./modelosOBJ/${nome}`);

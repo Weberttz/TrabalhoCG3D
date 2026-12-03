@@ -31,6 +31,70 @@ function instanciarArvores(posicoes, setor, solido) {
     }));
 }
 
+function instanciarPiscaPisca() {
+    const ALTURA = 6.85;
+
+    const LIMITE_X = 46.94;
+    const LIMITE_Z = 13.43;
+
+    const QUANTIDADE_FRENTE_FUNDOS = 46;
+    const QUANTIDADE_LATERAIS = 13;
+
+    const objetos = [];
+
+    // frente e fundos
+    for (let i = 0; i < QUANTIDADE_FRENTE_FUNDOS; i++) {
+        const x = -LIMITE_X +
+            (2 * LIMITE_X / QUANTIDADE_FRENTE_FUNDOS) * (i + 0.5);
+
+        objetos.push({
+            nome: `pisca_pisca_frente_${i}`,
+            modelo: 'pisca-pisca.obj',
+            x,
+            y: ALTURA,
+            z: LIMITE_Z,
+            solido: false
+        });
+
+        objetos.push({
+            nome: `pisca_pisca_fundos_${i}`,
+            modelo: 'pisca-pisca.obj',
+            x,
+            y: ALTURA,
+            z: -LIMITE_Z,
+            solido: false
+        });
+    }
+
+    // laterais - girando para acompanhar o eixo z
+    for (let i = 0; i < QUANTIDADE_LATERAIS; i++) {
+        const z = -LIMITE_Z +
+            (2 * LIMITE_Z / QUANTIDADE_LATERAIS) * (i + 0.5);
+
+        objetos.push({
+            nome: `pisca_pisca_esquerda_${i}`,
+            modelo: 'pisca-pisca.obj',
+            x: -LIMITE_X,
+            y: ALTURA,
+            z,
+            rotacaoY: Math.PI / 2,
+            solido: false
+        });
+
+        objetos.push({
+            nome: `pisca_pisca_direita_${i}`,
+            modelo: 'pisca-pisca.obj',
+            x: LIMITE_X,
+            y: ALTURA,
+            z,
+            rotacaoY: Math.PI / 2,
+            solido: false
+        });
+    }
+
+    return objetos;
+}
+
 export const OBJETOS_AREA_EXTERNA_NC2A = [
     { nome: 'entorno_campus', modelo: 'entorno-campus.obj', x: 0, y: 0, z: 0, solido: false },
     { nome: 'jardim_nc2a', modelo: 'jardim-nc2a.obj', x: 0, y: 0, z: 0, solido: false },
@@ -43,5 +107,6 @@ export const OBJETOS_AREA_EXTERNA_NC2A = [
         rotacaoY: -0.10, solido: false
     },
     ...instanciarArvores(arvoresJogaveis, 'gramado', true),
-    ...instanciarArvores(arvoresCenario, 'entorno', false)
+    ...instanciarArvores(arvoresCenario, 'entorno', false),
+    ...instanciarPiscaPisca()
 ].map(objeto => ({ ...objeto, sala: SALA_EXTERIOR_NC2A, andar: 'Andar00' }));
