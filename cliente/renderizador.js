@@ -3,6 +3,11 @@ import { SALA_EXTERIOR_NC2A } from "./areaExternaNC2A.js";
 import { criarIluminacao, GLSL_ILUMINACAO } from "./iluminacao.js";
 import { criarDesenhadorGLB } from "./renderizadorGLB.js";
 import { Mesh } from "./mesh.js";
+import {
+  criarBalancoPrimeiraPessoa,
+  criarMalhasPrimeiraPessoa,
+  obterAcessoriosPrimeiraPessoa,
+} from "./primeiraPessoa.js";
 import { criarPlacasNC2A } from "./placasNC2A.js";
 import { criarNomesJogadores } from "./nomesJogadores.js";
 
@@ -72,6 +77,7 @@ uniform bool uUsarMapaEmissivo;
 uniform bool uUsarTextura;
 uniform bool uUsarMapaEspecular;
 uniform bool uExterior;
+uniform bool uPrimeiraPessoa;
 
 uniform vec3 uCor;
 uniform vec3 uCorAmbiente;
@@ -107,10 +113,20 @@ void main() {
     }
 
     vec3 normal = normalizarDirecao(vNormal);
-    vec3 paraCamera = normalizarDirecao(uPosicaoCamera - vPosicaoMundo);
+    vec3 origemOlhar = uPrimeiraPessoa ? vec3(0.0) : uPosicaoCamera;
+    vec3 paraCamera = normalizarDirecao(origemOlhar - vPosicaoMundo);
     if (uOpacidade < 1.0 && !gl_FrontFacing) normal = -normal;
     vec3 resultado;
-    if (uExterior) {
+    if (uPrimeiraPessoa) {
+        // Luz suave no espaço da câmera, inclusive durante o apagão.
+        vec3 direcao = normalize(vec3(-0.40, 0.70, 0.55));
+        float incidencia = max(dot(normal, direcao), 0.0);
+        vec3 meio = normalizarDirecao(direcao + paraCamera);
+        float reflexo = pow(max(dot(normal, meio), 0.0), clamp(uBrilho, 8.0, 96.0));
+        float ambiente = uEnergiaLigada ? 0.51 : 0.35;
+        resultado = corDifusa * (ambiente + 0.43 * incidencia)
+            + corEspecular * (0.12 * reflexo * incidencia);
+    } else if (uExterior) {
         vec3 luzExterna = normalize(uDirecaoSol);
         float incidencia = max(dot(normal, luzExterna), 0.0);
         resultado = corDifusa * (0.25 + 0.75 * incidencia);
@@ -291,6 +307,29 @@ function rotacaoY(angulo, escala = 1) {
   ]);
 }
 
+function matrizEncaixeItem(encaixe, centroModelo, escalaModelo) {
+  const { apoio, inclinacao, giro } = encaixe;
+  const pega = encaixe.pega ?? centroModelo;
+  const cx = Math.cos(inclinacao);
+  const sx = Math.sin(inclinacao);
+  const cz = Math.cos(giro);
+  const sz = Math.sin(giro);
+  const rotacao = new Float32Array([
+    cz, sz, 0, 0,
+    -sz * cx, cz * cx, sx, 0,
+    sz * sx, -cz * sx, cx, 0,
+    0, 0, 0, 1,
+  ]);
+
+  return multiplicar(
+    translacao(...apoio),
+    multiplicar(
+      rotacao,
+      multiplicar(escalaUniforme(escalaModelo), translacao(...pega.map(valor => -valor))),
+    ),
+  );
+}
+
 function esferaModelo(posicoes) {
   const minimo = [Infinity, Infinity, Infinity];
   const maximo = [-Infinity, -Infinity, -Infinity];
@@ -450,6 +489,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
     "uUsarMapaEmissivo",
   );
   const uniformeExterior = gl.getUniformLocation(programa, "uExterior");
+  const uniformePrimeiraPessoa = gl.getUniformLocation(programa, "uPrimeiraPessoa");
   const uniformeEnergiaLigada = gl.getUniformLocation(
     programa,
     "uEnergiaLigada",
@@ -460,6 +500,9 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
   const uniformeTempo = gl.getUniformLocation(programa, "uTempo");
 
   const cubo = new Mesh(gl, verticesCubo(), null, null);
+  const primeiraPessoa = criarMalhasPrimeiraPessoa(gl);
+  const atualizarBalanco = criarBalancoPrimeiraPessoa();
+  const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)");
   const placas = criarPlacasNC2A(gl, modelos["nc2a.obj"]);
   const nomesJogadores = criarNomesJogadores(gl);
   const matrizPlacas = translacao(0, 0, 0);
@@ -696,6 +739,63 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
     criarDesenhadorGLB(gl, personagemGLB, iluminacao),
   );
 
+  function desenharAcessorios(jogador, itens, proporcao, deltaQuadro) {
+    const balanco = atualizarBalanco(jogador, deltaQuadro, reduzirMovimento.matches);
+    const acessorios = obterAcessoriosPrimeiraPessoa(jogador, itens, proporcao, balanco);
+    if (acessorios.length === 0) return;
+
+    // Mantém a cor da cena, com profundidade própria para braços e itens.
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.uniform1i(uniformePrimeiraPessoa, true);
+    const projecao = perspectiva(Math.PI / 4, proporcao, 0.025, 3);
+
+    for (const { lado, lanterna, item, encaixe, escala, posicao } of acessorios) {
+      const modeloMao = multiplicar(translacao(...posicao), escalaUniforme(escala));
+      const mao = lado < 0 ? primeiraPessoa.maos.esquerda : primeiraPessoa.maos.direita;
+      const mvpMao = multiplicar(projecao, modeloMao);
+
+      for (const parte of mao) {
+        const material = (jogador.cubo === 1 && parte.materialCientista) || parte.material;
+        desenharMalha(parte.malha, mvpMao, modeloMao, material.diffuse, null, material);
+      }
+
+      if (lanterna) {
+        for (const { malha, material } of primeiraPessoa.lanterna) {
+          desenharMalha(malha, mvpMao, modeloMao, material.diffuse, null, material);
+        }
+        continue;
+      }
+
+      const partes = malhasOBJ[item.modelo];
+      if (!partes && !item.ehBloco) continue;
+      const esfera = esferas.get(item.modelo) ?? { centro: [0, 0, 0], raio: 0.693 };
+      const escalaItem = encaixe.pega
+        ? encaixe.escala
+        : Math.min(item.escala ?? 1, 0.12 / Math.max(0.001, esfera.raio));
+      const modeloItem = multiplicar(
+        modeloMao, matrizEncaixeItem(encaixe, esfera.centro, escalaItem),
+      );
+      const mvpItem = multiplicar(projecao, modeloItem);
+      const cor = item.cor ?? [0.7, 0.7, 0.7];
+
+      if (!partes) {
+        desenharMalha(cubo, mvpItem, modeloItem, cor, null);
+        continue;
+      }
+
+      for (const { malha, material } of partes) {
+        const textura = material?.diffuseMap ?? texturasOBJ[item.modelo] ?? null;
+        desenharMalha(
+          malha, mvpItem, modeloItem,
+          material?.diffuse ?? (textura ? [1, 1, 1] : cor),
+          textura, material, material?.uvTransform,
+        );
+      }
+    }
+
+    gl.uniform1i(uniformePrimeiraPessoa, false);
+  }
+
   const matrizesOssosPorJogador = new Map();
   const angulosPortas = new Map();
   let alturasVisuais = new Map();
@@ -722,6 +822,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
       const energiaLigada = estadoEnergia.energiaLigada ?? true;
       gl.useProgram(programa);
       gl.uniform1i(uniformeEnergiaLigada, energiaLigada ? 1 : 0);
+      gl.uniform1i(uniformePrimeiraPessoa, false);
 
       const escalaTela = Math.min(
         window.devicePixelRatio || 1,
@@ -1179,6 +1280,13 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
+
+      desenharAcessorios(
+        cameraExterna ? null : meuJogador,
+        itens,
+        canvas.width / canvas.height,
+        deltaQuadro,
+      );
     },
   };
 }
