@@ -143,11 +143,11 @@ npm test
 
 | Entrada da recepção | Sala Google |
 | --- | --- |
-| ![Entrada da recepção com portas de vidro](docs/imagens/entrada-da-recepcao.png) | ![Sala Google com mobília colorida e luminárias pendentes](docs/imagens/sala-google.png) |
+| ![Entrada da recepção com portas de vidro](docs/imagens/recepcao.png) | ![Sala Google com mobília colorida e luminárias pendentes](docs/imagens/sala-google.png) |
 
-| Auditório | Corredor do pavimento superior |
+| Sapinho | Corredor do pavimento superior |
 | --- | --- |
-| ![Auditório com fileiras de cadeiras e lousa](docs/imagens/auditorio.png) | ![Corredor superior com iluminação e placas das salas](docs/imagens/corredor-superior.png) |
+| ![Auditório com fileiras de cadeiras e lousa](docs/imagens/sapo.png) | ![Corredor superior com iluminação e placas das salas](docs/imagens/corredor-superior.png) |
 
 | Rádio na sala do CAIS | Pong no laboratório Incubauece |
 | --- | --- |
