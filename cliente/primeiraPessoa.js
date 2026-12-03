@@ -57,33 +57,36 @@ export function criarBalancoPrimeiraPessoa() {
     };
 }
 
-export function obterAcessoriosPrimeiraPessoa(jogador, itens, proporcao, [dx, dy]) {
+export function obterMaosPrimeiraPessoa(jogador, itens, proporcao, [dx, dy]) {
     if (!jogador) return [];
     const item = itens.find(objeto => objeto.seguradoPor === jogador.id);
     const escala = Math.min(1, proporcao / 1.2);
     const lateral = Math.min(0.40, proporcao * 0.16);
-    const acessorios = [];
+    const maoLivre = lado => ({
+        lado, escala,
+        posicao: [
+            lado * (lateral + dx * escala * 0.6),
+            -0.220 + lado * dx * escala * 1.5 + dy * escala * 0.35,
+            -0.65 - lado * dx * escala * 2.5
+        ]
+    });
 
-    if (jogador.possuiLanterna) {
-        acessorios.push({
-            lado: -1, lanterna: true, escala,
-            posicao: [-lateral - dx * escala, -0.182 - dy * escala, -0.67]
-        });
-    }
+    const esquerda = jogador.possuiLanterna ? {
+        lado: -1, lanterna: true, escala,
+        posicao: [-lateral - dx * escala, -0.182 - dy * escala, -0.67]
+    } : maoLivre(-1);
 
-    if (item) {
-        const encaixe = ACESSORIOS[item.modelo] ?? PEGA_CENTRAL;
-        acessorios.push({
-            lado: 1, item, encaixe, escala,
-            posicao: [
-                lateral + dx * escala,
-                (encaixe.maoElevada ? -0.098 : -0.181) + dy * escala,
-                encaixe.maoElevada ? -0.76 : -0.67
-            ]
-        });
-    }
+    const encaixe = item && (ACESSORIOS[item.modelo] ?? PEGA_CENTRAL);
+    const direita = item ? {
+        lado: 1, item, encaixe, escala,
+        posicao: [
+            lateral + dx * escala,
+            (encaixe.maoElevada ? -0.098 : -0.181) + dy * escala,
+            encaixe.maoElevada ? -0.76 : -0.67
+        ]
+    } : maoLivre(1);
 
-    return acessorios;
+    return [esquerda, direita];
 }
 
 // Anéis elípticos, do mais distante ao mais próximo da câmera.
@@ -166,6 +169,24 @@ export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
         [0.012, -0.005, 0.043, 0.015, 0.010]
     ], 10);
 
+    const dedosRelaxados = [-0.023, -0.003, 0.017, 0.035].flatMap((x, i) => {
+        const alcance = [0.093, 0.105, 0.101, 0.085][i];
+        return volume([
+            [x - 0.008, -0.031, -alcance, 0.006, 0.006],
+            [x - 0.005, -0.020, -alcance + 0.009, 0.009, 0.009],
+            [x, -0.012, -0.060, 0.010, 0.010],
+            [x + 0.004, -0.018, -0.029, 0.011, 0.012]
+        ], 8);
+    });
+    const polegarRelaxado = volume([
+        [-0.047, -0.028, -0.065, 0.007, 0.007],
+        [-0.045, -0.021, -0.051, 0.010, 0.010],
+        [-0.031, -0.013, -0.024, 0.014, 0.012],
+        [-0.009, -0.021, 0.012, 0.017, 0.014]
+    ], 10);
+    const pegada = [...dedos, ...polegar];
+    const dedosLivres = [...dedosRelaxados, ...polegarRelaxado];
+
     const tecido = { diffuse: [0.14, 0.19, 0.26], specular: [0.04, 0.04, 0.05] };
     const jaleco = { ...tecido, diffuse: [0.78, 0.81, 0.82] };
     const pele = { diffuse: [0.77, 0.57, 0.46], specular: [0.07, 0.06, 0.05] };
@@ -184,18 +205,19 @@ export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
 
     function criarMaos(modelo, desenhador, materialManga) {
         const amostras = obterAmostrasPrimeiraPessoa(modelo);
-        const secoes = [
-            [manga, materialManga, amostras.manga],
-            [punho, materialManga, amostras.manga],
-            [palma, pele, amostras.mao],
-            [[...dedos, ...polegar], pele, amostras.mao]
-        ];
-        return {
-            direita: secoes.map(([posicoes, material, amostra]) =>
-                parte(posicoes, material, amostra, desenhador)),
-            esquerda: secoes.map(([posicoes, material, amostra]) =>
-                parte(espelhar(posicoes), material, amostra, desenhador))
-        };
+        function montarLado(transformar) {
+            const base = [
+                parte(transformar(manga), materialManga, amostras.manga, desenhador),
+                parte(transformar(punho), materialManga, amostras.manga, desenhador),
+                parte(transformar(palma), pele, amostras.mao, desenhador)
+            ];
+            return {
+                segurando: [...base, parte(transformar(pegada), pele, amostras.mao, desenhador)],
+                livre: [...base, parte(transformar(dedosLivres), pele, amostras.mao, desenhador)]
+            };
+        }
+
+        return { direita: montarLado(posicoes => posicoes), esquerda: montarLado(espelhar) };
     }
 
     return {
