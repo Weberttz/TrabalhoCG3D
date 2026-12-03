@@ -1,5 +1,5 @@
 const EFEITOS = {
-    passo: { arquivo: '/audios/passos2.mp3', ganho: 0.88, duracao: 0.20 },
+    passo: { arquivo: '/audios/passos2.mp3', ganho: 0.25, duracao: 0.20 },
     madeira_abrir: { arquivo: '/audios/abrir-porta.mp3', ganho: 0.32, inicio: 0.012, duracao: 0.85 },
     madeira_fechar: { arquivo: '/audios/abrir-porta.mp3', ganho: 0.32, inicio: 1.49, duracao: 0.78 },
     madeira_trancada: { arquivo: '/audios/porta-madeira-trancada.mp3', ganho: 0.25 },
