@@ -1,4 +1,5 @@
 import { Mesh } from './mesh.js';
+import { obterAmostrasPrimeiraPessoa, projetarTexturaPrimeiraPessoa } from './texturaPrimeiraPessoa.js';
 
 const ACESSORIOS = {
     'chave.obj': {
@@ -129,7 +130,7 @@ function espelhar(posicoes) {
     return resultado;
 }
 
-export function criarMalhasPrimeiraPessoa(gl) {
+export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
     const manga = volume([
         [0.041, -0.054, 0.069, 0.040, 0.034],
         [0.063, -0.101, 0.107, 0.046, 0.042],
@@ -167,28 +168,40 @@ export function criarMalhasPrimeiraPessoa(gl) {
 
     const tecido = { diffuse: [0.14, 0.19, 0.26], specular: [0.04, 0.04, 0.05] };
     const jaleco = { ...tecido, diffuse: [0.78, 0.81, 0.82] };
-    const luva = { diffuse: [0.23, 0.27, 0.30], specular: [0.06, 0.06, 0.06] };
-    const borracha = { ...luva, diffuse: [0.12, 0.15, 0.18] };
-    const corpo = { ...luva, diffuse: [0.14, 0.19, 0.21] };
+    const pele = { diffuse: [0.77, 0.57, 0.46], specular: [0.07, 0.06, 0.05] };
+    const borracha = { diffuse: [0.12, 0.15, 0.18], specular: [0.06, 0.06, 0.06] };
+    const corpo = { ...borracha, diffuse: [0.14, 0.19, 0.21] };
     const metal = { diffuse: [0.42, 0.48, 0.50], specular: [0.55, 0.56, 0.6], shininess: 52 };
     const lente = { diffuse: [0.72, 0.80, 0.79], emissive: [0.23, 0.23, 0.19] };
     const indicador = { diffuse: [0.31, 0.72, 0.63], emissive: [0.03, 0.13, 0.09] };
-    const materiaisMao = [
-        [manga, tecido, jaleco],
-        [punho, borracha],
-        [palma, luva],
-        [[...dedos, ...polegar], luva]
-    ];
+    const parte = (posicoes, material, amostra, desenhador) => {
+        const origem = amostra && desenhador.obterMaterialCor(amostra.material);
+        const uv = origem?.texturaCor
+            ? projetarTexturaPrimeiraPessoa(posicoes, amostra.triangulo)
+            : null;
+        return { malha: new Mesh(gl, posicoes, uv, null), material, origem };
+    };
 
-    const parte = (posicoes, material, materialCientista) => ({
-        malha: new Mesh(gl, posicoes, null, null), material, materialCientista
-    });
+    function criarMaos(modelo, desenhador, materialManga) {
+        const amostras = obterAmostrasPrimeiraPessoa(modelo);
+        const secoes = [
+            [manga, materialManga, amostras.manga],
+            [punho, materialManga, amostras.manga],
+            [palma, pele, amostras.mao],
+            [[...dedos, ...polegar], pele, amostras.mao]
+        ];
+        return {
+            direita: secoes.map(([posicoes, material, amostra]) =>
+                parte(posicoes, material, amostra, desenhador)),
+            esquerda: secoes.map(([posicoes, material, amostra]) =>
+                parte(espelhar(posicoes), material, amostra, desenhador))
+        };
+    }
 
     return {
-        maos: {
-            direita: materiaisMao.map(args => parte(...args)),
-            esquerda: materiaisMao.map(([posicoes, ...materiais]) => parte(espelhar(posicoes), ...materiais))
-        },
+        maos: personagens.map((modelo, i) =>
+            criarMaos(modelo, desenhadores[i], i === 1 ? jaleco : tecido)),
+        maosPadrao: criarMaos(null, null, tecido),
         lanterna: [
             parte(perfilLanterna([[-0.101, 0.033], [-0.087, 0.033], [-0.057, 0.025], [0.098, 0.025], [0.110, 0.022]]), corpo),
             parte(perfilLanterna([[-0.127, 0.038], [-0.123, 0.041], [-0.099, 0.041], [-0.096, 0.036]]), metal),

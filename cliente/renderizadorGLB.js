@@ -481,6 +481,14 @@ export function criarDesenhadorGLB(
         return recurso;
     }
 
+    function obterMaterialCor(indice) {
+        const pbr = modeloGLB.json.materials?.[indice]?.pbrMetallicRoughness;
+        return {
+            cor: (pbr?.baseColorFactor ?? [1, 1, 1, 1]).slice(0, 3),
+            texturaCor: carregarTextura(pbr?.baseColorTexture?.index)
+        };
+    }
+
     // Preparação das malhas
 
     for (const malha of modeloGLB.malhas) {
@@ -610,25 +618,7 @@ export function criarDesenhadorGLB(
                 totalIndices = indices.length;
             }
 
-            // Material associado à primitiva.
-            const material =
-                modeloGLB.json.materials?.[
-                primitiva.material
-                ];
-
-            const cor = (
-                material?.pbrMetallicRoughness
-                    ?.baseColorFactor ??
-                [1, 1, 1, 1]
-            ).slice(0, 3);
-
-            const indiceTextura =
-                material?.pbrMetallicRoughness
-                    ?.baseColorTexture?.index;
-
-            const texturaCor = carregarTextura(
-                indiceTextura
-            );
+            const { cor, texturaCor } = obterMaterialCor(primitiva.material);
 
             recursos.push({
                 vao,
@@ -646,6 +636,7 @@ export function criarDesenhadorGLB(
     // Interface do renderizador
 
     return {
+        obterMaterialCor,
         altura: Number.isFinite(maiorY - menorY) ? maiorY - menorY : 1.9,
         deslocamentoSolo:
             Number.isFinite(menorY)

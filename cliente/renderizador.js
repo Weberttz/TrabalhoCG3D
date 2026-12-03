@@ -500,7 +500,6 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
   const uniformeTempo = gl.getUniformLocation(programa, "uTempo");
 
   const cubo = new Mesh(gl, verticesCubo(), null, null);
-  const primeiraPessoa = criarMalhasPrimeiraPessoa(gl);
   const atualizarBalanco = criarBalancoPrimeiraPessoa();
   const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)");
   const placas = criarPlacasNC2A(gl, modelos["nc2a.obj"]);
@@ -739,6 +738,8 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
     criarDesenhadorGLB(gl, personagemGLB, iluminacao),
   );
 
+  const primeiraPessoa = criarMalhasPrimeiraPessoa(gl, personagensGLB, desenhadoresPersonagens);
+
   function desenharAcessorios(jogador, itens, proporcao, deltaQuadro) {
     const balanco = atualizarBalanco(jogador, deltaQuadro, reduzirMovimento.matches);
     const acessorios = obterAcessoriosPrimeiraPessoa(jogador, itens, proporcao, balanco);
@@ -751,12 +752,15 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
     for (const { lado, lanterna, item, encaixe, escala, posicao } of acessorios) {
       const modeloMao = multiplicar(translacao(...posicao), escalaUniforme(escala));
-      const mao = lado < 0 ? primeiraPessoa.maos.esquerda : primeiraPessoa.maos.direita;
+      const maos = primeiraPessoa.maos[jogador.cubo] ?? primeiraPessoa.maosPadrao;
+      const mao = lado < 0 ? maos.esquerda : maos.direita;
       const mvpMao = multiplicar(projecao, modeloMao);
 
-      for (const parte of mao) {
-        const material = (jogador.cubo === 1 && parte.materialCientista) || parte.material;
-        desenharMalha(parte.malha, mvpMao, modeloMao, material.diffuse, null, material);
+      for (const { malha, material, origem } of mao) {
+        const recurso = origem?.texturaCor;
+        const textura = recurso?.pronta ? recurso.textura : null;
+        const cor = textura ? origem.cor : material.diffuse;
+        desenharMalha(malha, mvpMao, modeloMao, cor, textura, material);
       }
 
       if (lanterna) {
