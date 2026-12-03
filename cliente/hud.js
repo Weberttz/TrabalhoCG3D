@@ -87,6 +87,9 @@ export function criarHUD() {
                 <img id="hud-item-icone" class="nc2a-slot-icone" alt="" hidden>
                 <span id="hud-item-nome" class="nc2a-slot-item" hidden></span>
             </div>
+            <div id="hud-lanterna" class="nc2a-slot nc2a-slot-lanterna" title="Lanterna" hidden>
+                <img class="nc2a-slot-icone" src="/icones/lanterna.png" alt="Lanterna">
+            </div>
         </div>
 
         <div id="hud-largar-item" class="nc2a-controles nc2a-controles-largar" hidden>
@@ -137,6 +140,7 @@ export function criarHUD() {
     const toast = hud.querySelector('#hud-toast-missao');
     const slot = hud.querySelector('.nc2a-slot');
     const iconeItem = hud.querySelector('#hud-item-icone');
+    const indicadorLanterna = hud.querySelector('#hud-lanterna');
     const nomeItem = hud.querySelector('#hud-item-nome');
     const comandoLargar = hud.querySelector('#hud-largar-item');
     const comandoRadio = hud.querySelector('#hud-comando-radio');
@@ -280,7 +284,8 @@ export function criarHUD() {
         exibirToast(`▤ ${mensagem}`, 'recebimento');
     }
 
-    function atualizarInventario(item) {
+    function atualizarInventario(item, possuiLanterna = false) {
+        indicadorLanterna.hidden = !possuiLanterna;
         const assinatura = item ? `${item.modelo ?? ''}/${item.nome}` : null;
         if (assinatura === assinaturaInventario) return;
         assinaturaInventario = assinatura;

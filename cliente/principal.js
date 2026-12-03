@@ -143,7 +143,7 @@ async function iniciarJogo() {
       for (const id of animadores.keys()) renderizador.removerMatrizesOssos(id);
       animadores.clear();
     }
-    hud?.atualizarInventario(itemEmMaos);
+    hud?.atualizarInventario(itemEmMaos, ouvinte?.possuiLanterna);
   });
 
   iniciarMouse(canvas);

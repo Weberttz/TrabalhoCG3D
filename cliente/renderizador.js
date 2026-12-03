@@ -4,6 +4,7 @@ import { criarIluminacao, GLSL_ILUMINACAO } from "./iluminacao.js";
 import { criarDesenhadorGLB } from "./renderizadorGLB.js";
 import { Mesh } from "./mesh.js";
 import {
+  criarAnimacaoAberturaPorta,
   criarBalancoPrimeiraPessoa,
   criarMalhasPrimeiraPessoa,
   obterMaosPrimeiraPessoa,
@@ -330,6 +331,24 @@ function matrizEncaixe(encaixe, centroModelo, escalaModelo) {
   );
 }
 
+function alvoDaMacaneta(porta, angulo, vista) {
+  const dx = 1.75 * (porta.x - porta.pivoX);
+  const dz = 1.75 * (porta.z - porta.pivoZ);
+  const c = Math.cos(angulo);
+  const s = Math.sin(angulo);
+  const x = porta.pivoX + c * dx + s * dz;
+  const y = porta.y - 0.17;
+  const z = porta.pivoZ - s * dx + c * dz;
+  const xCamera = vista[0] * x + vista[4] * y + vista[8] * z + vista[12];
+  const yCamera = vista[1] * x + vista[5] * y + vista[9] * z + vista[13];
+  const profundidade = -(vista[2] * x + vista[6] * y + vista[10] * z + vista[14]);
+  if (profundidade < 0.25) return [0, -0.17];
+  return [
+    xCamera * 0.87 / profundidade,
+    Math.max(-0.30, Math.min(-0.09, yCamera * 0.87 / profundidade)),
+  ];
+}
+
 function esferaModelo(posicoes) {
   const minimo = [Infinity, Infinity, Infinity];
   const maximo = [-Infinity, -Infinity, -Infinity];
@@ -501,6 +520,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
   const cubo = new Mesh(gl, verticesCubo(), null, null);
   const atualizarBalanco = criarBalancoPrimeiraPessoa();
+  const atualizarAberturaPorta = criarAnimacaoAberturaPorta();
   const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)");
   const placas = criarPlacasNC2A(gl, modelos["nc2a.obj"]);
   const nomesJogadores = criarNomesJogadores(gl);
@@ -750,9 +770,16 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
     }
   }
 
-  function desenharMaos(jogador, itens, proporcao, deltaQuadro) {
+  function desenharMaos(jogador, itens, proporcao, deltaQuadro, portasPorNome, vista) {
     const balanco = atualizarBalanco(jogador, deltaQuadro);
-    const poses = obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, reduzirMovimento.matches);
+    const temItem = jogador && itens.some(item => item.seguradoPor === jogador.id);
+    const reduzir = reduzirMovimento.matches;
+    const gesto = atualizarAberturaPorta(jogador, temItem, deltaQuadro, reduzir);
+    const porta = gesto && portasPorNome.get(gesto.porta);
+    const abertura = porta
+      ? { ...gesto, alvo: alvoDaMacaneta(porta, angulosPortas.get(porta.nome) ?? 0, vista) }
+      : null;
+    const poses = obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, reduzir, abertura);
     if (poses.length === 0) return;
 
     // Mantém a cor da cena, com profundidade própria para braços e itens.
@@ -770,7 +797,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         const punho = [lado * 0.024, -0.031, 0.046];
         const encaixePunho = { ...gesto, apoio: punho, pega: punho };
         const modeloMao = multiplicar(modeloBraco, matrizEncaixe(encaixePunho, punho, 1));
-        desenharBraco(mao.livre, projecao, modeloMao);
+        desenharBraco(gesto.fechada ? mao.pega : mao.livre, projecao, modeloMao);
         continue;
       }
 
@@ -940,7 +967,8 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
       gl.uniform3fv(uniformePosicaoLanterna, posicoesLanterna);
       gl.uniform3fv(uniformeDirecaoLanterna, direcoesLanterna);
 
-      const camera = multiplicar(projecao, olharPara(olho, alvo));
+      const vista = olharPara(olho, alvo);
+      const camera = multiplicar(projecao, vista);
 
       const planos = planosCamera(camera);
       const transparentes = [];
@@ -1300,6 +1328,8 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         itens,
         canvas.width / canvas.height,
         deltaQuadro,
+        portasPorNome,
+        vista,
       );
     },
   };

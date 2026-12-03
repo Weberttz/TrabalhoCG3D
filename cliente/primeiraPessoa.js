@@ -56,11 +56,49 @@ export function criarBalancoPrimeiraPessoa() {
     };
 }
 
-export function obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, reduzirMovimento = false) {
+function suavizarTransicao(inicio, fim, tempo) {
+    const t = Math.max(0, Math.min(1, (tempo - inicio) / (fim - inicio)));
+    return t * t * (3 - 2 * t);
+}
+
+export function criarAnimacaoAberturaPorta() {
+    let jogadorAtual;
+    let sequencia = 0;
+    let porta;
+    let lado = 1;
+    let tempo = Infinity;
+
+    return (jogador, temItem, delta, reduzirMovimento = false) => {
+        const abertura = jogador?.aberturaPorta;
+        if (!jogador || jogador.id !== jogadorAtual) {
+            jogadorAtual = jogador?.id;
+            sequencia = abertura?.sequencia ?? 0;
+            tempo = Infinity;
+        } else if (abertura && abertura.sequencia > sequencia) {
+            sequencia = abertura.sequencia;
+            porta = abertura.nome;
+            lado = temItem && !jogador.possuiLanterna ? -1 : 1;
+            tempo = 0;
+        } else {
+            tempo += delta;
+        }
+
+        if (reduzirMovimento || tempo >= 0.60) return null;
+
+        return {
+            porta, lado,
+            alcance: suavizarTransicao(0, 0.16, tempo) * (1 - suavizarTransicao(0.32, 0.60, tempo)),
+            puxada: suavizarTransicao(0.17, 0.40, tempo),
+            fechada: tempo >= 0.13 && tempo < 0.41
+        };
+    };
+}
+
+export function obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, reduzirMovimento = false, abertura = null) {
     if (!jogador) return [];
     const item = itens.find(objeto => objeto.seguradoPor === jogador.id);
     const escala = Math.min(1, proporcao / 1.2);
-    const lateral = Math.min(0.40, proporcao * 0.16);
+    const lateral = Math.min(0.34, proporcao * 0.142);
     const intensidade = balanco.intensidade;
     const ciclo = reduzirMovimento ? 0 : Math.sin(balanco.fase) * intensidade;
     const maos = [];
@@ -72,9 +110,9 @@ export function obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, redu
         maos.push({
             lado, escala,
             posicao: [
-                lado * Math.min(0.41, proporcao * 0.192),
-                -0.184 - 0.145 * (1 - subida) + 0.073 * passo * escala,
-                -0.65 - 0.049 * passo * escala
+                lado * Math.min(0.35, proporcao * 0.151),
+                -0.203 - 0.145 * (1 - subida) + 0.068 * passo * escala,
+                -0.72 - 0.046 * passo * escala
             ],
             gesto: {
                 inclinacao: -0.025 - 0.12 * passo,
@@ -83,14 +121,38 @@ export function obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, redu
         });
     }
 
-    if (jogador.possuiLanterna) {
+    function mostrarGestoPorta(lado) {
+        if (abertura?.lado !== lado) return false;
+        const { alcance, puxada, fechada, alvo = [0, -0.17] } = abertura;
+        const largura = Math.max(0.05 * escala, Math.min(lateral, lado * alvo[0] + 0.055 * escala));
+        const alturaInicial = -0.22 - 0.10 * (1 - intensidade);
+        maos.push({
+            lado, escala,
+            posicao: [
+                lado * (lateral + (largura - lateral) * alcance),
+                alturaInicial + (alvo[1] - alturaInicial) * alcance,
+                -0.69 - (0.22 - 0.05 * puxada) * alcance
+            ],
+            gesto: {
+                inclinacao: 0.08 + alcance * 0.13,
+                giro: -lado * (0.48 + 0.26 * alcance - 0.32 * puxada),
+                fechada
+            }
+        });
+        return true;
+    }
+
+    const esquerdaOcupada = mostrarGestoPorta(-1);
+    if (!esquerdaOcupada && jogador.possuiLanterna) {
         maos.push({
             lado: -1, lanterna: true, escala,
-            posicao: [-lateral - ciclo * 0.008 * escala, -0.182 - ciclo * 0.022 * escala, -0.67]
+            posicao: [-lateral - ciclo * 0.008 * escala, -0.182 - ciclo * 0.022 * escala, -0.70]
         });
-    } else {
+    } else if (!esquerdaOcupada) {
         mostrarMaoLivre(-1);
     }
+
+    if (mostrarGestoPorta(1)) return maos;
 
     if (item) {
         const encaixe = ACESSORIOS[item.modelo] ?? PEGA_CENTRAL;
@@ -99,7 +161,7 @@ export function obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, redu
             posicao: [
                 lateral + ciclo * 0.008 * escala,
                 (encaixe.maoElevada ? -0.098 : -0.181) + ciclo * 0.022 * escala,
-                encaixe.maoElevada ? -0.76 : -0.67
+                encaixe.maoElevada ? -0.79 : -0.70
             ]
         });
     } else {
@@ -153,6 +215,32 @@ function espelhar(posicoes) {
     return resultado;
 }
 
+function suavizarNormais(posicoes) {
+    const somas = new Map();
+    const chaves = [];
+    for (let i = 0; i < posicoes.length; i += 9) {
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = posicoes.slice(i, i + 9);
+        const ab = [bx - ax, by - ay, bz - az];
+        const ac = [cx - ax, cy - ay, cz - az];
+        const normal = [
+            ab[1] * ac[2] - ab[2] * ac[1],
+            ab[2] * ac[0] - ab[0] * ac[2],
+            ab[0] * ac[1] - ab[1] * ac[0]
+        ];
+        const comprimento = Math.hypot(...normal) || 1;
+        for (let v = i; v < i + 9; v += 3) {
+            const chave = posicoes.slice(v, v + 3).join(',');
+            const soma = somas.get(chave) ?? [0, 0, 0];
+            for (let eixo = 0; eixo < 3; eixo++) soma[eixo] += normal[eixo] / comprimento;
+            somas.set(chave, soma);
+            chaves.push(chave);
+        }
+    }
+    const normais = new Float32Array(posicoes.length);
+    for (const [i, chave] of chaves.entries()) normais.set(somas.get(chave), i * 3);
+    return normais;
+}
+
 export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
     const manga = volume([
         [0.041, -0.054, 0.069, 0.040, 0.034],
@@ -176,7 +264,8 @@ export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
     const dedos = [-0.028, -0.007, 0.015, 0.036].flatMap((x, i) => {
         const alcance = [0.055, 0.065, 0.063, 0.051][i];
         return volume([
-            [x, 0.028, -alcance, 0.007, 0.007],
+            [x, 0.028, -alcance - 0.001, 0.004, 0.004],
+            [x, 0.028, -alcance + 0.003, 0.008, 0.008],
             [x, 0.027, -alcance + 0.011, 0.011, 0.010],
             [x, 0.012, -0.026, 0.011, 0.015],
             [x + 0.007, -0.005, 0.005, 0.011, 0.011]
@@ -192,8 +281,9 @@ export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
     const dedosEmMovimento = [-0.025, -0.005, 0.015, 0.034].flatMap((x, i) => {
         const alcance = [0.078, 0.090, 0.086, 0.070][i];
         return volume([
-            [x - 0.006, -0.044, -alcance, 0.006, 0.006],
-            [x - 0.003, -0.031, -alcance + 0.007, 0.009, 0.009],
+            [x - 0.007, -0.045, -alcance, 0.004, 0.004],
+            [x - 0.006, -0.042, -alcance + 0.004, 0.007, 0.007],
+            [x - 0.003, -0.031, -alcance + 0.011, 0.009, 0.009],
             [x, -0.016, -0.050, 0.010, 0.011],
             [x + 0.004, -0.019, -0.024, 0.011, 0.013]
         ], 8);
@@ -215,12 +305,13 @@ export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
     const metal = { diffuse: [0.42, 0.48, 0.50], specular: [0.55, 0.56, 0.6], shininess: 52 };
     const lente = { diffuse: [0.72, 0.80, 0.79], emissive: [0.23, 0.23, 0.19] };
     const indicador = { diffuse: [0.31, 0.72, 0.63], emissive: [0.03, 0.13, 0.09] };
-    const parte = (posicoes, material, amostra, desenhador) => {
+    const parte = (posicoes, material, amostra, desenhador, suavizar = false) => {
         const origem = amostra && desenhador.obterMaterialCor(amostra.material);
         const uv = origem?.texturaCor
             ? projetarTexturaPrimeiraPessoa(posicoes, amostra.triangulo)
             : null;
-        return { malha: new Mesh(gl, posicoes, uv, null), material, origem };
+        const normais = suavizar ? suavizarNormais(posicoes) : null;
+        return { malha: new Mesh(gl, posicoes, uv, normais), material, origem };
     };
 
     function criarMaos(modelo, desenhador, materialManga) {
@@ -228,11 +319,13 @@ export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
         function montarLado(transformar) {
             const antebraco = [manga, punho].map(posicoes =>
                 parte(transformar(posicoes), materialManga, amostras.manga, desenhador));
-            const mao = parte(transformar(palma), pele, amostras.mao, desenhador);
+            const peleTexturizada = posicoes =>
+                parte(transformar(posicoes), pele, amostras.mao, desenhador, true);
+            const mao = peleTexturizada(palma);
             return {
                 antebraco,
-                pega: [mao, parte(transformar(dedosFechados), pele, amostras.mao, desenhador)],
-                livre: [mao, parte(transformar(dedosSoltos), pele, amostras.mao, desenhador)]
+                pega: [mao, peleTexturizada(dedosFechados)],
+                livre: [mao, peleTexturizada(dedosSoltos)]
             };
         }
 

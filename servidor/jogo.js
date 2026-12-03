@@ -501,6 +501,7 @@ export class Jogo {
             anguloHorizontal: 0,
 
             possuiLanterna: !this.iluminacao.energiaLigada,
+            aberturaPorta: null,
         };
 
         this.localizarJogador(jogador);
@@ -788,6 +789,13 @@ export class Jogo {
             folha.ultimaInteracaoEm = agora;
             folha.aberta = aberta;
             folha.chaveNecessaria = null;
+        }
+
+        if (aberta) {
+            jogador.aberturaPorta = {
+                nome: porta.nome,
+                sequencia: (jogador.aberturaPorta?.sequencia ?? 0) + 1
+            };
         }
 
         console.log(`[PORTA] ${porta.par ?? porta.nome}:`, aberta ? 'Aberta' : 'Fechada');
@@ -1167,6 +1175,7 @@ export class Jogo {
 
                 anguloHorizontal: jogador.anguloHorizontal,
                 possuiLanterna : jogador.possuiLanterna,
+                aberturaPorta: jogador.aberturaPorta,
             })),
 
             tasks: [

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { criarBalancoPrimeiraPessoa, obterMaosPrimeiraPessoa } from '../cliente/primeiraPessoa.js';
+import {
+    criarAnimacaoAberturaPorta, criarBalancoPrimeiraPessoa, obterMaosPrimeiraPessoa
+} from '../cliente/primeiraPessoa.js';
 
 const jogador = { id: 11, cubo: 1, x: 0, z: 0 };
 const parado = { fase: 0, intensidade: 0 };
@@ -56,4 +58,46 @@ test('o balanço usa deslocamento real e volta ao repouso, inclusive após telep
     assert.equal(atualizar(depoisDoPasso, 0.016).intensidade, 0);
     assert.deepEqual(atualizar({ ...jogador, x: 12 }, 0.016), parado);
     assert.deepEqual(atualizar(null, 0.016), parado);
+});
+
+test('a abertura confirmada aciona um gesto único e restaura a pose anterior', () => {
+    const atualizar = criarAnimacaoAberturaPorta();
+    const aberto = { ...jogador, aberturaPorta: { nome: 'Porta.002', sequencia: 1 } };
+    assert.equal(atualizar(jogador, false, 0.016), null);
+    assert.equal(atualizar(aberto, false, 0.016).alcance, 0);
+    const pegando = atualizar(aberto, false, 0.16);
+    assert.equal(pegando.porta, 'Porta.002');
+    assert.equal(pegando.alcance, 1);
+    assert.equal(pegando.fechada, true);
+    assert.equal(pegando.lado, 1);
+    const [mao] = obterMaosPrimeiraPessoa(jogador, [], 16 / 9, parado, false, pegando);
+    assert.equal(mao.gesto.fechada, true);
+    assert.ok(mao.posicao[2] < -0.85);
+    const recolhendo = atualizar(aberto, false, 0.31);
+    assert.ok(recolhendo.alcance < 1 && recolhendo.alcance > 0);
+    assert.equal(recolhendo.fechada, false);
+    assert.equal(atualizar(aberto, false, 0.14), null);
+    assert.equal(atualizar(aberto, false, 1), null);
+    assert.equal(atualizar({ ...aberto, id: 12 }, false, 0.016), null);
+});
+
+test('a abertura prefere a mão livre e a preferência de movimento reduzido é respeitada', () => {
+    const atualizar = criarAnimacaoAberturaPorta();
+    const item = { modelo: 'chave.obj', seguradoPor: jogador.id };
+    const aberto = { ...jogador, aberturaPorta: { nome: 'Porta.002', sequencia: 1 } };
+    atualizar(jogador, true, 0.016);
+    const gesto = atualizar(aberto, true, 0.016);
+    assert.equal(gesto.lado, -1);
+    const [esquerda, direita] = obterMaosPrimeiraPessoa(jogador, [item], 16 / 9, parado, false, gesto);
+    assert.ok(esquerda.gesto);
+    assert.equal(direita.item, item);
+    const outro = { ...aberto, aberturaPorta: { nome: 'Porta.003', sequencia: 2 } };
+    assert.equal(atualizar(outro, true, 0.016, true), null);
+    const comLanterna = { ...outro, possuiLanterna: true, aberturaPorta: { nome: 'Porta.003', sequencia: 3 } };
+    const alcanceDireita = atualizar(comLanterna, true, 0.016);
+    const [lanterna, maoDireita] = obterMaosPrimeiraPessoa(comLanterna, [item], 16 / 9, parado, false, alcanceDireita);
+    assert.equal(lanterna.lanterna, true);
+    assert.equal(maoDireita.lado, 1);
+    assert.ok(maoDireita.gesto);
+    assert.equal(maoDireita.item, undefined);
 });

@@ -982,6 +982,8 @@ test('o servidor informa a tentativa de abrir a porta trancada sem mudar seu est
     const nome = 'Andar00__Sala002__Int__Porta.002';
     const porta = partida.portas.get(nome);
     const estadoPorta = () => partida.criarEstado().portas.find(folha => folha.nome === nome);
+    const segundo = partida.adicionarJogador(null);
+    const aberturaDe = id => partida.criarEstado().jogadores.find(estado => estado.id === id).aberturaPorta;
     let agora = 1000;
     t.mock.method(Date, 'now', () => agora);
 
@@ -996,15 +998,19 @@ test('o servidor informa a tentativa de abrir a porta trancada sem mudar seu est
     agora += 100;
     assert.equal(partida.alternarPorta(jogador.id, nome), false);
     assert.equal(estadoPorta().tentativaTrancadaEm, 1000);
+    assert.equal(aberturaDe(jogador.id), null);
 
     jogador.itemSegurado = 'chave_sala_9';
     assert.equal(partida.alternarPorta(jogador.id, nome), true);
     assert.equal(estadoPorta().aberta, true);
     assert.equal(estadoPorta().tentativaTrancadaEm, 1000);
+    assert.deepEqual(aberturaDe(jogador.id), { nome, sequencia: 1 });
+    assert.equal(aberturaDe(segundo.id), null);
     agora += 500;
     jogador.itemSegurado = null;
     assert.equal(partida.alternarPorta(jogador.id, nome), true);
     assert.equal(estadoPorta().aberta, false);
+    assert.deepEqual(aberturaDe(jogador.id), { nome, sequencia: 1 });
 });
 
 test('o centro de cada folha continua transitável com a porta aberta', () => {
