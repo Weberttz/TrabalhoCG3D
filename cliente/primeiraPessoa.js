@@ -25,65 +25,88 @@ const PEGA_CENTRAL = {
 };
 
 export function criarBalancoPrimeiraPessoa() {
-    let posicaoAnterior;
+    let anterior;
     let fase = 0;
     let intensidade = 0;
-    let tempoParado = 0;
+    let tempoParado = Infinity;
 
-    return (jogador, delta, reduzirMovimento = false) => {
-        if (!jogador || reduzirMovimento) {
-            posicaoAnterior = undefined;
-            fase = intensidade = tempoParado = 0;
-            return [0, 0];
-        }
-
-        const posicao = [jogador.x, jogador.z];
-        if (posicaoAnterior) {
-            const deslocamento = Math.hypot(
-                posicao[0] - posicaoAnterior[0], posicao[1] - posicaoAnterior[1]
-            );
-            tempoParado = deslocamento > 0.001 && deslocamento < 0.6
-                ? 0 : tempoParado + delta;
+    return (jogador, delta) => {
+        if (!jogador || !anterior || anterior.id !== jogador.id) {
+            fase = intensidade = 0;
+            tempoParado = Infinity;
         } else {
-            tempoParado = 0.16;
+            const distancia = Math.hypot(jogador.x - anterior.x, jogador.z - anterior.z);
+            if (distancia >= 0.6) {
+                fase = intensidade = 0;
+                tempoParado = Infinity;
+            } else if (distancia > 0.001) {
+                tempoParado = 0;
+            } else {
+                tempoParado += delta;
+            }
         }
-        posicaoAnterior = posicao;
+        anterior = jogador && { id: jogador.id, x: jogador.x, z: jogador.z };
 
-        // O intervalo cobre a cadência dos estados recebidos do servidor.
-        const movendo = tempoParado < 0.14;
-        intensidade += ((movendo ? 1 : 0) - intensidade) * (1 - Math.exp(-12 * delta));
-        if (movendo) fase = (fase + delta * 9) % (2 * Math.PI);
-        return [Math.sin(fase) * 0.008 * intensidade, Math.cos(fase * 2) * 0.009 * intensidade];
+        // Dá tempo para o próximo estado chegar sem interromper um passo.
+        const andando = tempoParado < 0.14;
+        intensidade += ((andando ? 1 : 0) - intensidade) * (1 - Math.exp(-12 * delta));
+        if (intensidade < 0.025 && !andando) intensidade = 0;
+        if (intensidade > 0) fase = (fase + delta * 9) % (2 * Math.PI);
+        return { fase, intensidade };
     };
 }
 
-export function obterAcessoriosPrimeiraPessoa(jogador, itens, proporcao, [dx, dy]) {
+export function obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, reduzirMovimento = false) {
     if (!jogador) return [];
     const item = itens.find(objeto => objeto.seguradoPor === jogador.id);
     const escala = Math.min(1, proporcao / 1.2);
     const lateral = Math.min(0.40, proporcao * 0.16);
-    const acessorios = [];
+    const intensidade = balanco.intensidade;
+    const ciclo = reduzirMovimento ? 0 : Math.sin(balanco.fase) * intensidade;
+    const maos = [];
+
+    function mostrarMaoLivre(lado) {
+        if (intensidade === 0) return;
+        const passo = lado * ciclo;
+        const subida = reduzirMovimento ? 1 : intensidade;
+        maos.push({
+            lado, escala,
+            posicao: [
+                lado * Math.min(0.41, proporcao * 0.192),
+                -0.184 - 0.145 * (1 - subida) + 0.073 * passo * escala,
+                -0.65 - 0.049 * passo * escala
+            ],
+            gesto: {
+                inclinacao: -0.025 - 0.12 * passo,
+                giro: -lado * (0.78 + 0.96 * passo)
+            }
+        });
+    }
 
     if (jogador.possuiLanterna) {
-        acessorios.push({
+        maos.push({
             lado: -1, lanterna: true, escala,
-            posicao: [-lateral - dx * escala, -0.182 - dy * escala, -0.67]
+            posicao: [-lateral - ciclo * 0.008 * escala, -0.182 - ciclo * 0.022 * escala, -0.67]
         });
+    } else {
+        mostrarMaoLivre(-1);
     }
 
     if (item) {
         const encaixe = ACESSORIOS[item.modelo] ?? PEGA_CENTRAL;
-        acessorios.push({
+        maos.push({
             lado: 1, item, encaixe, escala,
             posicao: [
-                lateral + dx * escala,
-                (encaixe.maoElevada ? -0.098 : -0.181) + dy * escala,
+                lateral + ciclo * 0.008 * escala,
+                (encaixe.maoElevada ? -0.098 : -0.181) + ciclo * 0.022 * escala,
                 encaixe.maoElevada ? -0.76 : -0.67
             ]
         });
+    } else {
+        mostrarMaoLivre(1);
     }
 
-    return acessorios;
+    return maos;
 }
 
 // Anéis elípticos, do mais distante ao mais próximo da câmera.
@@ -166,6 +189,24 @@ export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
         [0.012, -0.005, 0.043, 0.015, 0.010]
     ], 10);
 
+    const dedosEmMovimento = [-0.025, -0.005, 0.015, 0.034].flatMap((x, i) => {
+        const alcance = [0.078, 0.090, 0.086, 0.070][i];
+        return volume([
+            [x - 0.006, -0.044, -alcance, 0.006, 0.006],
+            [x - 0.003, -0.031, -alcance + 0.007, 0.009, 0.009],
+            [x, -0.016, -0.050, 0.010, 0.011],
+            [x + 0.004, -0.019, -0.024, 0.011, 0.013]
+        ], 8);
+    });
+    const polegarEmMovimento = volume([
+        [-0.043, -0.038, -0.059, 0.007, 0.007],
+        [-0.039, -0.027, -0.045, 0.011, 0.011],
+        [-0.028, -0.019, -0.018, 0.014, 0.012],
+        [-0.009, -0.023, 0.013, 0.016, 0.013]
+    ], 10);
+    const dedosFechados = [...dedos, ...polegar];
+    const dedosSoltos = [...dedosEmMovimento, ...polegarEmMovimento];
+
     const tecido = { diffuse: [0.14, 0.19, 0.26], specular: [0.04, 0.04, 0.05] };
     const jaleco = { ...tecido, diffuse: [0.78, 0.81, 0.82] };
     const pele = { diffuse: [0.77, 0.57, 0.46], specular: [0.07, 0.06, 0.05] };
@@ -184,18 +225,18 @@ export function criarMalhasPrimeiraPessoa(gl, personagens, desenhadores) {
 
     function criarMaos(modelo, desenhador, materialManga) {
         const amostras = obterAmostrasPrimeiraPessoa(modelo);
-        const secoes = [
-            [manga, materialManga, amostras.manga],
-            [punho, materialManga, amostras.manga],
-            [palma, pele, amostras.mao],
-            [[...dedos, ...polegar], pele, amostras.mao]
-        ];
-        return {
-            direita: secoes.map(([posicoes, material, amostra]) =>
-                parte(posicoes, material, amostra, desenhador)),
-            esquerda: secoes.map(([posicoes, material, amostra]) =>
-                parte(espelhar(posicoes), material, amostra, desenhador))
-        };
+        function montarLado(transformar) {
+            const antebraco = [manga, punho].map(posicoes =>
+                parte(transformar(posicoes), materialManga, amostras.manga, desenhador));
+            const mao = parte(transformar(palma), pele, amostras.mao, desenhador);
+            return {
+                antebraco,
+                pega: [mao, parte(transformar(dedosFechados), pele, amostras.mao, desenhador)],
+                livre: [mao, parte(transformar(dedosSoltos), pele, amostras.mao, desenhador)]
+            };
+        }
+
+        return { direita: montarLado(posicoes => posicoes), esquerda: montarLado(espelhar) };
     }
 
     return {

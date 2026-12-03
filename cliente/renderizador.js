@@ -6,7 +6,7 @@ import { Mesh } from "./mesh.js";
 import {
   criarBalancoPrimeiraPessoa,
   criarMalhasPrimeiraPessoa,
-  obterAcessoriosPrimeiraPessoa,
+  obterMaosPrimeiraPessoa,
 } from "./primeiraPessoa.js";
 import { criarPlacasNC2A } from "./placasNC2A.js";
 import { criarNomesJogadores } from "./nomesJogadores.js";
@@ -307,7 +307,7 @@ function rotacaoY(angulo, escala = 1) {
   ]);
 }
 
-function matrizEncaixeItem(encaixe, centroModelo, escalaModelo) {
+function matrizEncaixe(encaixe, centroModelo, escalaModelo) {
   const { apoio, inclinacao, giro } = encaixe;
   const pega = encaixe.pega ?? centroModelo;
   const cx = Math.cos(inclinacao);
@@ -740,33 +740,43 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
 
   const primeiraPessoa = criarMalhasPrimeiraPessoa(gl, personagensGLB, desenhadoresPersonagens);
 
-  function desenharAcessorios(jogador, itens, proporcao, deltaQuadro) {
-    const balanco = atualizarBalanco(jogador, deltaQuadro, reduzirMovimento.matches);
-    const acessorios = obterAcessoriosPrimeiraPessoa(jogador, itens, proporcao, balanco);
-    if (acessorios.length === 0) return;
+  function desenharBraco(partes, projecao, modelo) {
+    const mvp = multiplicar(projecao, modelo);
+    for (const { malha, material, origem } of partes) {
+      const recurso = origem?.texturaCor;
+      const textura = recurso?.pronta ? recurso.textura : null;
+      const cor = textura ? origem.cor : material.diffuse;
+      desenharMalha(malha, mvp, modelo, cor, textura, material);
+    }
+  }
+
+  function desenharMaos(jogador, itens, proporcao, deltaQuadro) {
+    const balanco = atualizarBalanco(jogador, deltaQuadro);
+    const poses = obterMaosPrimeiraPessoa(jogador, itens, proporcao, balanco, reduzirMovimento.matches);
+    if (poses.length === 0) return;
 
     // Mantém a cor da cena, com profundidade própria para braços e itens.
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.uniform1i(uniformePrimeiraPessoa, true);
     const projecao = perspectiva(Math.PI / 4, proporcao, 0.025, 3);
 
-    for (const { lado, lanterna, item, encaixe, escala, posicao } of acessorios) {
-      const modeloMao = multiplicar(translacao(...posicao), escalaUniforme(escala));
-      const maos = primeiraPessoa.maos[jogador.cubo] ?? primeiraPessoa.maosPadrao;
+    const maos = primeiraPessoa.maos[jogador.cubo] ?? primeiraPessoa.maosPadrao;
+    for (const { lado, lanterna, item, encaixe, escala, posicao, gesto } of poses) {
+      const modeloBraco = multiplicar(translacao(...posicao), escalaUniforme(escala));
       const mao = lado < 0 ? maos.esquerda : maos.direita;
-      const mvpMao = multiplicar(projecao, modeloMao);
+      desenharBraco(mao.antebraco, projecao, modeloBraco);
 
-      for (const { malha, material, origem } of mao) {
-        const recurso = origem?.texturaCor;
-        const textura = recurso?.pronta ? recurso.textura : null;
-        const cor = textura ? origem.cor : material.diffuse;
-        desenharMalha(malha, mvpMao, modeloMao, cor, textura, material);
+      if (gesto) {
+        const punho = [lado * 0.024, -0.031, 0.046];
+        const encaixePunho = { ...gesto, apoio: punho, pega: punho };
+        const modeloMao = multiplicar(modeloBraco, matrizEncaixe(encaixePunho, punho, 1));
+        desenharBraco(mao.livre, projecao, modeloMao);
+        continue;
       }
 
+      desenharBraco(mao.pega, projecao, modeloBraco);
       if (lanterna) {
-        for (const { malha, material } of primeiraPessoa.lanterna) {
-          desenharMalha(malha, mvpMao, modeloMao, material.diffuse, null, material);
-        }
+        desenharBraco(primeiraPessoa.lanterna, projecao, modeloBraco);
         continue;
       }
 
@@ -777,7 +787,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         ? encaixe.escala
         : Math.min(item.escala ?? 1, 0.12 / Math.max(0.001, esfera.raio));
       const modeloItem = multiplicar(
-        modeloMao, matrizEncaixeItem(encaixe, esfera.centro, escalaItem),
+        modeloBraco, matrizEncaixe(encaixe, esfera.centro, escalaItem),
       );
       const mvpItem = multiplicar(projecao, modeloItem);
       const cor = item.cor ?? [0.7, 0.7, 0.7];
@@ -1285,7 +1295,7 @@ export function criarRenderizador(canvas, modelos, personagensGLB = []) {
         gl.disable(gl.BLEND);
       }
 
-      desenharAcessorios(
+      desenharMaos(
         cameraExterna ? null : meuJogador,
         itens,
         canvas.width / canvas.height,
