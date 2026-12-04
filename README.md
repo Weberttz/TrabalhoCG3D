@@ -1,12 +1,13 @@
-# NC2A Simulator
+# NC2A
 
 Jogo cooperativo em primeira pessoa ambientado no Núcleo de Computação. Até dois jogadores exploram o prédio, seus dois pavimentos e a área externa enquanto completam missões em equipe. O navegador renderiza a cena em WebGL2, e o servidor Node.js mantém a partida sincronizada.
 
-![Vista aérea do NC2A com o prédio, a passarela e o entorno](docs/imagens/vista-aerea.png)
+![Vista do NC2A](docs/imagens/nc2a.png)
 
 ## Vídeo no YouTube
 
-Link da demonstração a adicionar.
+Link: 
+[Assistir à demonstração do NC2A Simulator](https://youtu.be/axA2blS0PSc)
 
 <!-- Substitua a linha acima por [Assistir à demonstração do NC2A Simulator](URL_DO_VIDEO_NO_YOUTUBE). -->
 
