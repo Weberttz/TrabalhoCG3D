@@ -1,105 +1,18 @@
-# Blender 5.3.0 MTL File: 'None'
+# Blender 5.3.0 MTL File: 'nc2a.blend'
 # www.blender.org
 
-newmtl AzulejoBege
-Ns 36.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.080000 0.080000 0.080000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/parede_azulejo_branco.jpg
-
 newmtl CorBege
-Ns 23.999998
-Ka 1.000000 1.000000 1.000000
-Kd 0.910000 0.800000 0.660000
-Ks 0.050000 0.050000 0.050000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
+Ka 0.87 0.76 0.63
+Kd 0.91 0.80 0.66
+Ks 0.05 0.05 0.05
+Ns 24
 
-newmtl CorVerde
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.250000 0.390000 0.190000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl EscadaConcreto
-Ns 27.000002
-Ka 1.000000 1.000000 1.000000
-Kd 0.570000 0.560000 0.530000
-Ks 0.060000 0.060000 0.060000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl FerragensPortaVidro
-Ns 65.000015
-Ka 1.000000 1.000000 1.000000
-Kd 0.810000 0.820000 0.840000
-Ks 0.893333 0.893333 0.893333
-Ke 0.090000 0.092000 0.096000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl Forro
-Ns 23.999998
-Ka 1.000000 1.000000 1.000000
-Kd 0.880000 0.880000 0.860000
-Ks 0.040000 0.040000 0.040000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl JanelaAluminio
-Ns 65.000015
-Ka 1.000000 1.000000 1.000000
-Kd 0.840000 0.860000 0.870000
-Ks 0.470000 0.470000 0.470000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl JanelaFosca
-Ns 19.000008
-Ka 1.000000 1.000000 1.000000
-Kd 0.780000 0.860000 0.870000
-Ks 0.130000 0.130000 0.130000
-Ke 0.100000 0.120000 0.130000
-Ni 1.500000
-d 0.960000
-illum 9
-
-newmtl JanelaVidro
-Ns 94.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.760000 0.840000 0.880000
-Ks 0.956667 0.956667 0.956667
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 0.150000
-illum 9
-
-newmtl Materiais.001
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd C:/Users/Gabrielle/Documents/texturas/ldi-parede-2.jpg
+newmtl AzulejoBege
+Ka 0.87 0.76 0.63
+Kd 0.91 0.80 0.66
+Ks 0.08 0.08 0.08
+Ns 36
+map_Kd -s 1 1 ../texturas/parede_azulejo_branco.jpg
 
 newmtl Materiais.003
 Ns 250.000000
@@ -109,13 +22,23 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/telha_nc2a.webp
+map_Kd -s 1 1 ../texturas/telha_nc2a.webp
 
-newmtl ParedeBranca
-Ns 23.999998
+newmtl Materiais.006
+Ns 250.000000
 Ka 1.000000 1.000000 1.000000
-Kd 0.980000 0.980000 0.970000
-Ks 0.050000 0.050000 0.050000
+Kd 0.800000 0.800000 0.800000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+
+newmtl Materiais.008
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.800000 0.800000 0.800000
+Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
@@ -129,27 +52,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/placa_nc2a.jpeg
-
-newmtl PortaBranca
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/porta_branca.jpg
-
-newmtl PortaVidro
-Ns 90.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.750000 0.810000 0.820000
-Ks 0.933333 0.933333 0.933333
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 0.260000
-illum 9
+map_Kd ../texturas/placa_nc2a.jpeg
 
 newmtl Recepcao
 Ns 250.000000
@@ -159,7 +62,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/entrada_nc2a.jpg
+map_Kd ../texturas/entrada_nc2a.jpg
 
 newmtl cinzaChao
 Ns 250.000000
@@ -172,34 +75,16 @@ d 1.000000
 illum 2
 
 newmtl cinzaColuna
-Ns 23.999998
-Ka 1.000000 1.000000 1.000000
-Kd 0.440000 0.410000 0.380000
-Ks 0.060000 0.060000 0.060000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
+Ka 0.39 0.36 0.33
+Kd 0.44 0.41 0.38
+Ks 0.06 0.06 0.06
+Ns 24
 
-newmtl paredeFabrica1
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/gesad-fabrica.jpg
-
-newmtl paredeGesadP2
-Ns 23.999998
-Ka 1.000000 1.000000 1.000000
-Ks 0.050000 0.050000 0.050000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/parede-gesad-projetos-1.jpg
+newmtl ParedeBranca
+Ka 0.98 0.98 0.97
+Kd 0.98 0.98 0.97
+Ks 0.05 0.05 0.05
+Ns 24
 
 newmtl paredeGoogle
 Ns 250.000000
@@ -209,7 +94,47 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/parede_google.jpg
+map_Kd ../texturas/parede_google.jpg
+
+newmtl PortaBranca
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd ../texturas/porta_branca.jpg
+
+newmtl PortaVidro
+Ka 0.64 0.68 0.69
+Kd 0.75 0.81 0.82
+Ks 0.92 0.94 0.94
+Ns 90
+d 0.26
+
+newmtl FerragensPortaVidro
+Ka 0.89 0.90 0.91
+Kd 0.81 0.82 0.84
+Ks 0.88 0.89 0.91
+Ke 0.09 0.092 0.096
+Ns 65
+
+newmtl Forro
+Ka 0.84 0.84 0.82
+Kd 0.88 0.88 0.86
+Ks 0.04 0.04 0.04
+Ns 24
+
+newmtl CorVerde
+Ns 250.000000
+Ka 0.29 0.40 0.24
+Kd 0.25 0.39 0.19
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
 
 newmtl paredeGoogle2
 Ns 250.000000
@@ -219,7 +144,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/paredeGoogle2.jpg
+map_Kd ../texturas/paredeGoogle2.jpg
 
 newmtl paredeGoogle3
 Ns 250.000000
@@ -229,34 +154,31 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/paredeGoogle3.jpg
+map_Kd ../texturas/paredeGoogle3.jpg
 
-newmtl paredeLdi1
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/parede_ldi.jpg
+newmtl EscadaConcreto
+Ka 0.64 0.63 0.60
+Kd 0.57 0.56 0.53
+Ks 0.06 0.06 0.06
+Ns 27
 
-newmtl paredePesquisa
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/gesad-pesquisa.jpg
+newmtl JanelaAluminio
+Ka 0.76 0.78 0.79
+Kd 0.84 0.86 0.87
+Ks 0.45 0.47 0.49
+Ns 65
 
-newmtl peredeGesadP1
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-map_Kd C:/Users/Gabrielle/Downloads/TrabalhoCG3D/cliente/texturas/gesad-projetos-2.jpg
+newmtl JanelaVidro
+Ka 0.65 0.70 0.72
+Kd 0.76 0.84 0.88
+Ks 0.93 0.96 0.98
+Ns 94
+d 0.15
+
+newmtl JanelaFosca
+Ka 0.76 0.82 0.83
+Kd 0.78 0.86 0.87
+Ks 0.12 0.13 0.14
+Ke 0.10 0.12 0.13
+Ns 19
+d 0.96
